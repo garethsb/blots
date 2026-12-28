@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blots</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        color: #ccc;
+        font-family: sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5em;
+      }
+      canvas {
+        image-rendering: pixelated;
+      }
+      #status {
+        display: flex;
+        gap: 2em;
+        font-size: 1.2em;
+      }
+      #message {
+        min-height: 1.2em;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen"></canvas>
+    <div id="status"><span id="time"></span><span id="name"></span></div>
+    <p id="message">Loading…</p>
+    <script type="module" src="/src/web/main.ts"></script>
+  </body>
+</html>
