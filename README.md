@@ -4,7 +4,11 @@ A two-player cooperative puzzle game for the web browser, in homage to **Blots**
 
 Two blots, one controlled by each player at the same keyboard, have to work together to get off the board before the time runs out, digging through earth, pushing boulders and setting off bombs. There are 100 levels, from the original game. The design is in [`blots.md`](blots.md).
 
-## Running the game
+**Play it at <https://garethsb.github.io/blots/>.** Add `?theme=cats` to the address to play with cats instead of blots, and `?levels=sample` to play the sample level instead of the original 100. Use `&` to choose both: `?theme=cats&levels=sample`.
+
+<img src="screenshots/original-level1.gif" alt="Level 1, A simple starter, being solved by both blots" width="50%">
+
+## Running the game locally
 
 You need [Node.js](https://nodejs.org/) and npm.
 
@@ -13,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints, normally <http://localhost:5173/>. Add `?theme=cats` to the address to play with cats instead of blots, and `?levels=sample` to play the sample level instead of the original 100. Use `&` to choose both: `?theme=cats&levels=sample`.
+Then open the address it prints, normally <http://localhost:5173/>.
 
 ## Controls
 
@@ -33,9 +37,9 @@ npm test
 npm run typecheck
 ```
 
-GitHub Actions runs the type checks, the tests and the build for every push and pull request.
+GitHub Actions runs the type checks, the tests and the build for every push and pull request, and publishes each push to `main` on GitHub Pages.
 
-To save pictures of the themes and the screens, set `BLOTS_SNAPSHOTS` to a folder when running the tests, for example `BLOTS_SNAPSHOTS=snapshots npm test`.
+To save pictures of the themes and the screens, set `BLOTS_SNAPSHOTS` to a folder when running the tests, for example `BLOTS_SNAPSHOTS=snapshots npm test`. To save an animated GIF of each solved level, such as `screenshots/original-level1.gif`, set `BLOTS_VIDEOS` in the same way.
 
 ## Building
 
@@ -56,6 +60,7 @@ npm run preview
 | `levels/` | The levels, one folder for each collection |
 | `tools/` | Tools that draw the cats theme and export the original game's files |
 | `test/` | Tests |
+| `screenshots/` | Pictures for this README |
 | `blots.md` | The design and specification |
 
 ## Credits
@@ -76,3 +81,5 @@ The graphics and the levels are not code, and are licensed separately, as descri
 | `themes/cats/` | Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | `levels/original/` | The Blots contributors | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | `levels/sample/` | Gareth Sylvester-Bradley | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+
+The screenshots in `screenshots/` show graphics from `themes/` and levels from `levels/`, and are covered by those folders' licences.
