@@ -1,4 +1,4 @@
-import { BLACK, type Image } from "./image";
+import { BLACK, type Image, isTransparent } from "./image";
 
 /** The screen, drawn a pixel at a time and then shown on a canvas. */
 export class Framebuffer {
@@ -22,15 +22,16 @@ export class Framebuffer {
     }
   }
 
-  /** Copies the w × h block of `src` at (sx, sy) to (x, y). */
-  blit(src: Image, sx: number, sy: number, w: number, h: number, x: number, y: number): void {
+  /** Copies the w × h block of `src` at (sx, sy) to (x, y). With `over`, transparent pixels are skipped. */
+  blit(src: Image, sx: number, sy: number, w: number, h: number, x: number, y: number, over = false): void {
     for (let row = 0; row < h; row++) {
       const ty = y + row;
       if (ty < 0 || ty >= this.height) continue;
       for (let col = 0; col < w; col++) {
         const tx = x + col;
         if (tx < 0 || tx >= this.width) continue;
-        this.pixels[ty * this.width + tx] = src.pixels[(sy + row) * src.width + sx + col];
+        const pixel = src.pixels[(sy + row) * src.width + sx + col];
+        if (!over || !isTransparent(pixel)) this.pixels[ty * this.width + tx] = pixel;
       }
     }
   }

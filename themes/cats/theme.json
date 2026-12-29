@@ -1,4 +1,5 @@
 {
   "name": "Cats",
+  "extends": "original",
   "sprites": "sprites.png"
 }

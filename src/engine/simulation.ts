@@ -112,11 +112,12 @@ export class Simulation {
   private secondCounter = 1;
   private clock = 0;
 
-  constructor(level: LevelStart) {
+  /** With `blots: false`, the blots' start cells are left as they are and neither blot plays. */
+  constructor(level: LevelStart, options: { blots?: boolean } = {}) {
     if (level.grid.length !== W * H) throw new Error(`Expected a ${W} × ${H} grid`);
     this.grid = Uint8Array.from(level.grid);
     this.blots = [newBlot(), newBlot()];
-    for (let i = 0; i < W; i++) {
+    for (let i = 0; i < W && options.blots !== false; i++) {
       for (let j = 0; j < H; j++) {
         const v = this.grid[i + j * W];
         if (v === Tile.BlueStart || v === Tile.RedStart) {
@@ -143,9 +144,9 @@ export class Simulation {
     return this.blots.every((b) => b.state === BlotState.Escaped);
   }
 
-  /** Which picture of an animation, such as a blot's walk or a bomb's fuse, to show. */
+  /** Which picture of an animation, such as a blot's walk or a bomb's fuse, to show. Like the original, it starts on the second. */
   get picture(): number {
-    return Math.floor(this.frame / ANIMATION_FRAMES) % ANIMATION_PICTURES;
+    return (Math.floor(this.frame / ANIMATION_FRAMES) + 1) % ANIMATION_PICTURES;
   }
 
   /** How far through its escape animation a blot is, from 0 to `ESCAPE_STEPS - 1`. */
@@ -189,8 +190,11 @@ export class Simulation {
     this.clock = s.clock;
   }
 
-  /** Advances one frame. Returns false if the frame was spent frozen by an explosion. */
-  step(blue: PlayerInput, red: PlayerInput): boolean {
+  /**
+   * Advances one frame. Returns false if the frame was spent frozen by an explosion.
+   * With `timer: false`, the time limit does not count down.
+   */
+  step(blue: PlayerInput, red: PlayerInput, options: { timer?: boolean } = {}): boolean {
     if (this.freeze > 0) {
       this.freeze--;
       this.freezeElapsed++;
@@ -202,12 +206,24 @@ export class Simulation {
     this.updateMovers();
     this.applyGravity();
     this.readPlayers(blue, red);
-    this.tickTimer();
+    if (options.timer !== false) this.tickTimer();
 
     if (this.clock > 0) {
       this.freeze = this.clock;
       this.freezeElapsed = 0;
     }
+    return true;
+  }
+
+  /**
+   * Starts a bomb, boulder or blot moving without reserving any cells, as the title screen
+   * does. Returns false if there is no free slot: a blot's slot is free once its last move ends.
+   */
+  launch(what: { tile: number } | { player: number }, fx: number, fy: number, tx: number, ty: number, dir: Dir): boolean {
+    const mover = "player" in what ? blotMover(what.player, true) : object(what.tile);
+    const slot = mover.player >= 0 ? (this.movers[mover.player] ? -1 : mover.player) : this.freeSlot();
+    if (slot < 0) return false;
+    this.movers[slot] = { ...mover, x: fx, y: fy, tx, ty, dir };
     return true;
   }
 

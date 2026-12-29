@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/engine",
     "test": "vitest run",
-    "draw-cats": "node tools/draw-cats.ts"
+    "draw-cats": "node tools/draw-cats.ts",
+    "export-original": "node tools/export-original.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

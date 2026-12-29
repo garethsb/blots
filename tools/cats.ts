@@ -314,6 +314,17 @@ export function puff(large: boolean): Picture {
   return p;
 }
 
+/** A polished wooden shelf behind text: lit from above, each row one colour, as `sheet.ts` asks of a panel. */
+export function shelf(): Picture {
+  const LIGHT_BY_ROW = [68, 119, 170, 221, 255, 238, 221, 204, 187, 170, 153, 136, 119, 102, 85, 68];
+  const p = new Picture();
+  p.paint((_, y) => {
+    const l = LIGHT_BY_ROW[y];
+    return rgb(Math.round(l * 0.72), Math.round(l * 0.46), Math.round(l * 0.26));
+  });
+  return p;
+}
+
 /** The whole sprite sheet, laid out as in `src/web/sheet.ts`. */
 export function catsSheet(): Image {
   const sheet = newImage(SHEET_COLUMNS * SPRITE, SHEET_ROWS * SPRITE);
@@ -339,5 +350,6 @@ export function catsSheet(): Image {
   put(THINGS_ROW, Thing.Earth, carpet());
   put(THINGS_ROW, Thing.ExplosionSmall, puff(false));
   put(THINGS_ROW, Thing.ExplosionLarge, puff(true));
+  put(THINGS_ROW, Thing.Panel, shelf());
   return sheet;
 }

@@ -4,7 +4,7 @@
 
 Around 1992, my school friend Martin Bright wrote a game called Blots for the Acorn Archimedes. It was a two-player puzzle game: two blots, one blue and one red, had to work together to get out of each screen, digging through earth, pushing boulders and setting off bombs. A group of us designed screens for it, and we played it a lot.
 
-This project pays homage to Blots, as a game for the web browser. This specification is based on my best recollection of the game, helped by the screenshots in a [review of the PC version](https://sparcie.wordpress.com/2013/01/16/blots-for-dos/). Where I am unsure of a detail, such as the exact size of the board or how long an animation takes, the specification says so, and the game uses a placeholder value, marked *to be confirmed*, until it can be checked.
+This project pays homage to Blots, as a game for the web browser. This specification began as my best recollection of the game, helped by the screenshots in a [review of the PC version](https://sparcie.wordpress.com/2013/01/16/blots-for-dos/). Since then, I have been able to check the details against the original, so the numbers here are the original game's, and its graphics, screens and levels are included.
 
 ## 2. The game
 
@@ -14,7 +14,7 @@ The two players have to cooperate: most levels need both blots, working together
 
 ## 3. The board
 
-The board is a grid of cells, 20 across and 15 down (*to be confirmed*). Each cell holds one thing: empty space, an element (§4), or a blot.
+The board is a grid of cells, 20 across and 15 down. Each cell holds one thing: empty space, an element (§4), or a blot.
 
 There is no exit cell. A blot gets out by moving off the edge of the board from any cell on the edge. Most levels are walled in, so the way out has to be made, usually by blowing a hole in the wall.
 
@@ -34,7 +34,7 @@ Round things move; square things do not.
 
 ## 5. Moving and pushing
 
-A blot moves one cell at a time, up, down, left or right. Each move slides smoothly from one cell to the next, taking the same time. Holding a direction key keeps moving, one cell after another. A blot shows a short walking animation in the direction it moves, and a standing animation when it is still.
+A blot moves one cell at a time, up, down, left or right. Each move slides smoothly from one cell to the next, taking 8 frames. Holding a direction key keeps moving, one cell after another. A blot shows a short walking animation in the direction it moves, and a standing animation when it is still, changing picture every 2 frames.
 
 A blot can move into an empty cell, or into earth, which it digs away. It cannot move into brick, metal or the other blot.
 
@@ -66,11 +66,11 @@ Neither move works alone. If Red steps away without Blue pushing, the boulder fa
 
 An explosion destroys everything in the 3 × 3 cells around the bomb, except metal. It sets off any other bomb in that area, so bombs can explode in a chain. It also destroys anything moving through the area, and kills any blot there, including one in the middle of a move.
 
-While explosions are shown, the whole game freezes, timer included, for a short time for each bomb (*to be confirmed*), so a chain of bombs makes a dramatic pause. Each explosion is shown small and then large.
+While explosions are shown, the whole game freezes, timer included, for 4 frames for each bomb, plus 2 at the end of a chain, so a chain of bombs makes a dramatic pause. Each explosion is shown small for 2 frames and then large.
 
 ## 9. Getting out, and the end of a level
 
-A blot on the edge of the board that moves outwards gets out: it plays an escape animation where it stands, then disappears. The other blot carries on until it too has got out.
+A blot on the edge of the board that moves outwards gets out: it plays an escape animation of 16 pictures, 2 frames each, where it stands, then disappears. The other blot carries on until it too has got out.
 
 Each level has a time limit in seconds, counting down from when it starts. The level is over when both blots have gone, whether they got out, died or ran out of time. It is solved only if both got out. If one blot dies, the other carries on, but the level is lost.
 
@@ -81,13 +81,15 @@ Each blot can blow itself up where it stands, with the same blast as a bomb, to 
 | | Blue blot | Red blot |
 |---|---|---|
 | Move | Arrow keys | W A S D |
-| Self-destruct | Backspace (*to be confirmed*) | Tab (*to be confirmed*) |
+| Self-destruct | Backspace and `\` together | Tab and `` ` `` together |
 
-Keys are matched by their position on the keyboard, so W A S D are in the same place whatever the keyboard layout.
+Keys are matched by their position on the keyboard, so W A S D are in the same place whatever the keyboard layout. The self-destruct keys are the ones beside Backspace and above Tab, as on the Archimedes keyboard; the title screen names them as they are labelled on the player's keyboard, where the browser can tell.
+
+Escape goes back to the title screen.
 
 ## 11. The engine
 
-The engine runs the game one frame at a time, at a fixed number of frames per second (*to be confirmed*). It is deterministic: given the same level and the same keys pressed on the same frames, it always gives the same result. It uses whole numbers only, with positions measured in steps across a cell.
+The engine runs the game one frame at a time, at 50 frames per second. It is deterministic: given the same level and the same keys pressed on the same frames, it always gives the same result. It uses whole numbers only, with positions measured in 16 steps across a cell, moving 2 steps a frame. Up to 256 things can be moving at once, including the two blots.
 
 Each frame runs in the same order:
 
@@ -98,9 +100,36 @@ Each frame runs in the same order:
 
 Because the engine does not depend on a browser, it can also run in Node.js, for example on a server for online play. It can save its whole state and restore it, and a level attempt can be recorded as the list of moments when each player's keys changed, and replayed exactly.
 
-## 12. Themes
+## 12. Playing a game
 
-The game's look comes from a theme: a folder in `themes/` with a `theme.json` and a sprite sheet, `sprites.png`, of 16 × 16 pictures, 16 across and 5 rows down:
+The screen is the board, with a status bar beneath it showing the time left, the level's name and the score.
+
+**The title screen.** Boulders drop onto a field of earth to spell BLOTS, and bombs drop among them and explode; the two blots walk round beneath a metal shelf; and a scroll text runs along the bottom, with the credits and instructions. From here:
+
+- H shows the high-score table.
+- K asks for a level's key, and starts a game at that level.
+- Any other key starts a game at the first level.
+
+**Before each level**, a screen shows the level's number, name, time limit and key, with the score and lives so far, until a key is pressed.
+
+**Scoring.** A game starts with 5 lives and no score. Solving a level adds the time left to the score and moves on to the next level. Failing it costs a life, and the level must be played again. Every 1000 points earns an extra life.
+
+**The end of the game.** The game is over when the last life is lost, or after the last level, which shows a congratulations picture. A score good enough for the table of 10 high scores asks for the player's name; the table starts with the original's scores for AttoSoft, and is kept by the browser. Unless the last level was solved, the game then offers to continue, starting again with 5 lives and no score, from the level that was being played.
+
+## 13. Themes
+
+The game's look comes from a theme: a folder in `themes/` with a `theme.json`, which names the theme's files:
+
+| File | Contents |
+|---|---|
+| `sprites` | The sprite sheet, below |
+| `font` | 96 characters from space, 8 × 16 pixels each, 16 to a row, on a transparent background |
+| `congrats` | The congratulations picture, 320 × 256 pixels |
+| `scrolltext` | The title screen's scroll text |
+
+A theme can name another theme that it `extends`, and takes any of these files that it does not have from that theme.
+
+The sprite sheet has 16 × 16 pictures, 16 across and 5 rows down:
 
 | Row | Pictures |
 |---|---|
@@ -108,13 +137,18 @@ The game's look comes from a theme: a folder in `themes/` with a `theme.json` an
 | 1 | Red blot, the same |
 | 2 | Blue blot escaping, 16 steps |
 | 3 | Red blot escaping, 16 steps |
-| 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion |
+| 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion, panel |
 
-Pictures are opaque, on black. The only theme so far is a proof of concept, **Cats**: brown tabby cats in blue and red collars, who leave through a cat flap. The boulders are balls of yarn, the bombs are mice, earth is carpet, brick is cardboard boxes, metal is radiators, and explosions are puffs of fur.
+Pictures are opaque, on black. The panel is the background for text, repeated across the screen; each of its rows must be a single colour, so that text can scroll across it.
 
-## 13. Levels
+There are two themes:
 
-Levels come in collections: a folder in `levels/` with a `levels.json` file, which gives the collection's name and its levels. Each level has a name, a time limit in seconds and a map of 15 rows of 20 characters:
+- **Original**, the default: the original game's graphics, by Martin Bright.
+- **Cats**: brown tabby cats in blue and red collars, who leave through a cat flap. The boulders are balls of yarn, the bombs are mice, earth is carpet, brick is cardboard boxes, metal is radiators, explosions are puffs of fur, and text sits on a wooden shelf. It takes its font, congratulations picture and scroll text from the original theme.
+
+## 14. Levels
+
+Levels come in collections: a folder in `levels/` with a `levels.json` file, which gives the collection's name and its levels. Each level has a name, a time limit in seconds, a map of 15 rows of 20 characters and, optionally, a key of eight capital letters, which must be different for each level in the collection:
 
 | Character | Element |
 |---|---|
@@ -129,27 +163,23 @@ Levels come in collections: a folder in `levels/` with a `levels.json` file, whi
 
 A level can leave out one of the blots, in which case only one blot needs to get out.
 
-## 14. To be confirmed
+There are two collections:
 
-These values are placeholders, in `src/engine/rules.ts` and `src/web/keyboard.ts`:
+- **Original**, the default: the original game's 100 levels, designed by the Blots contributors.
+- **Sample**: one level, "Meow, purr, hiss, yowl", which can only be solved by carrying a bomb across a chasm with the cooperative push (§7).
 
-| Value | Placeholder |
-|---|---|
-| Board size | 20 × 15 cells |
-| Frames per second | 60 |
-| Time to move one cell | 8 frames |
-| Freeze for each explosion | 6 frames, plus 3 at the end of a chain |
-| Small explosion | 3 frames, before the large one |
-| Walking and standing animations | 4 frames per picture |
-| Escape animation | 16 pictures, 4 frames each |
-| Most things moving at once | 64 |
-| Self-destruct keys | Backspace for Blue, Tab for Red |
+Each collection has its own high-score table.
 
-## 15. Still to come
+## 15. Links
 
-- A title screen, and screens between levels.
-- Lives, scores and a high-score table.
-- A full collection of levels, with a key for each level, so that players can go straight to it.
-- More themes.
+The page's address chooses the theme and the levels, and can start at a level:
+
+- `?theme=cats` uses the cats theme instead of the original.
+- `?levels=sample` plays the sample collection instead of the original.
+- `#key=PREENING` starts a game at the level with that key. While a game is being played, the address shows the current level's key, so it can be shared, as in "try this one!"
+
+## 16. Still to come
+
 - A level editor, and a way to share levels.
 - Online play, and touch controls for phones and tablets.
+- More themes.

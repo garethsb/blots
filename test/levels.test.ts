@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { levelToJson, parseCollection, parseLevel, replayLevel, Simulation, Tile, W } from "../src/engine";
+import { findKey, levelToJson, parseCollection, parseLevel, replayLevel, Simulation, Tile, W } from "../src/engine";
 import { Driver, showGrid } from "./driver";
 
 const sample = parseCollection(JSON.parse(readFileSync("levels/sample/levels.json", "utf8")));
@@ -21,6 +21,16 @@ describe("level collections", () => {
     const json = levelToJson(sample.levels[0]);
     expect(() => parseLevel({ ...json, map: json.map.slice(1) })).toThrow("15 rows");
     expect(() => parseLevel({ ...json, map: [json.map[0].replace("#", "?"), ...json.map.slice(1)] })).toThrow('unknown character "?"');
+  });
+
+  it("finds levels by key, which must each be different", () => {
+    const json = levelToJson(sample.levels[0]);
+    const collection = parseCollection({ name: "Keys", levels: [json, { ...json, key: "ABCDEFGH" }] });
+    expect(findKey(collection, "abcdefgh")).toBe(1);
+    expect(findKey(collection, "ZZZZZZZZ")).toBe(-1);
+    expect(parseLevel(levelToJson(collection.levels[1]))).toEqual(collection.levels[1]);
+    expect(() => parseLevel({ ...json, key: "short" })).toThrow("eight capital letters");
+    expect(() => parseCollection({ name: "Keys", levels: [{ ...json, key: "ABCDEFGH" }, { ...json, key: "ABCDEFGH" }] })).toThrow("already used");
   });
 });
 

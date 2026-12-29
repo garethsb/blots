@@ -7,6 +7,8 @@ export interface Level {
   timeLimit: number;
   /** W × H cells, row by row from the top. */
   grid: Uint8Array;
+  /** The password that starts a game at this level, if it has one. */
+  key?: string;
 }
 
 export interface LevelCollection {
@@ -17,6 +19,7 @@ export interface LevelCollection {
 /** A level as it is written in a collection's JSON file, with the board as rows of characters. */
 export interface LevelJson {
   name: string;
+  key?: string;
   time: number;
   map: string[];
 }
@@ -32,8 +35,9 @@ export function parseRow(row: string): number[] {
 }
 
 export function parseLevel(json: LevelJson): Level {
-  const { name, time, map } = json;
+  const { name, key, time, map } = json;
   if (typeof name !== "string" || !name) throw new Error("A level needs a name");
+  if (key !== undefined && (typeof key !== "string" || !/^[A-Z]{8}$/.test(key))) throw new Error(`${name}: the key must be eight capital letters`);
   if (!Number.isInteger(time) || time < 1) throw new Error(`${name}: the time must be a whole number of seconds`);
   if (!Array.isArray(map) || map.length !== H) throw new Error(`${name}: the map must have ${H} rows`);
   const grid = new Uint8Array(W * H);
@@ -45,7 +49,7 @@ export function parseLevel(json: LevelJson): Level {
       grid[x + y * W] = tile;
     });
   });
-  return { name, timeLimit: time, grid };
+  return key === undefined ? { name, timeLimit: time, grid } : { name, timeLimit: time, grid, key };
 }
 
 export function levelToJson(level: Level): LevelJson {
@@ -53,10 +57,23 @@ export function levelToJson(level: Level): LevelJson {
   for (let y = 0; y < H; y++) {
     map.push(Array.from(level.grid.subarray(y * W, (y + 1) * W), (tile) => (LEVEL_TILES.has(tile) ? tileChar(tile) : "?")).join(""));
   }
-  return { name: level.name, time: level.timeLimit, map };
+  const { name, key, timeLimit: time } = level;
+  return key === undefined ? { name, time, map } : { name, key, time, map };
 }
 
 export function parseCollection(json: LevelCollectionJson): LevelCollection {
   if (!Array.isArray(json.levels) || json.levels.length === 0) throw new Error("A collection needs at least one level");
-  return { name: json.name, levels: json.levels.map(parseLevel) };
+  const levels = json.levels.map(parseLevel);
+  const keys = new Set<string>();
+  for (const { name, key } of levels) {
+    if (key === undefined) continue;
+    if (keys.has(key)) throw new Error(`${name}: the key ${key} is already used by another level`);
+    keys.add(key);
+  }
+  return { name: json.name, levels };
+}
+
+/** The level a key starts at, as an index into the collection, or -1 if no level has that key. */
+export function findKey(collection: LevelCollection, key: string): number {
+  return collection.levels.findIndex((level) => level.key === key.toUpperCase());
 }

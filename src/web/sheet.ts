@@ -18,7 +18,11 @@ export const Pose = { Idle: 0, Left: P, Right: 2 * P, Up: 3 * P, Down: 4 * P } a
 export const ESCAPE_ROW = 2;
 export const THINGS_ROW = 4;
 
-/** The columns of the things in row 4. The bomb has `ANIMATION_PICTURES` pictures. */
+/**
+ * The columns of the things in row 4. The bomb has `ANIMATION_PICTURES` pictures. The panel is
+ * the background for text, repeated across the screen; each of its rows should be one colour,
+ * so that text can scroll across it.
+ */
 export const Thing = {
   Bomb: 0,
   Boulder: P,
@@ -27,9 +31,19 @@ export const Thing = {
   Earth: P + 3,
   ExplosionSmall: P + 4,
   ExplosionLarge: P + 5,
+  Panel: P + 6,
 } as const;
 
 /** The pixel position of a picture in the sheet. */
 export function spriteAt(row: number, column: number): [number, number] {
   return [column * SPRITE, row * SPRITE];
 }
+
+/**
+ * The layout of a theme's font: `GLYPHS` characters from space (32), each `GLYPH_W` × `GLYPH_H`
+ * pixels, `FONT_COLUMNS` to a row. The background is transparent, to show the panel behind.
+ */
+export const GLYPH_W = 8;
+export const GLYPH_H = 16;
+export const GLYPHS = 96;
+export const FONT_COLUMNS = 16;

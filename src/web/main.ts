@@ -1,19 +1,18 @@
-import { FRAMES_PER_SECOND, H, parseCollection, W } from "../engine";
+import { FRAMES_PER_SECOND, parseCollection } from "../engine";
+import { App } from "./app";
+import { SCREEN_H, SCREEN_W } from "./draw";
 import { Framebuffer } from "./framebuffer";
-import { Game } from "./game";
 import type { Image } from "./image";
-import { Keyboard } from "./keyboard";
-import { SPRITE } from "./sheet";
+import { Keyboard, suicideKeyLabels } from "./keyboard";
+import { localiseScrollText } from "./scrolltext";
 import { loadTheme } from "./theme";
 
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
 const MAX_CATCH_UP_FRAMES = 10;
-const SCREEN_W = W * SPRITE;
-const SCREEN_H = H * SPRITE;
+const DEFAULT_FOLDER = "original";
+const KEY_PARAM = "key=";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#screen")!;
-const nameText = document.querySelector<HTMLElement>("#name")!;
-const timeText = document.querySelector<HTMLElement>("#time")!;
 const message = document.querySelector<HTMLElement>("#message")!;
 canvas.width = SCREEN_W;
 canvas.height = SCREEN_H;
@@ -37,25 +36,68 @@ async function decodeImage(bytes: Uint8Array): Promise<Image> {
 
 /** Scales the canvas by the largest whole number that fits, keeping pixels crisp. */
 function fit(): void {
-  const scale = Math.max(1, Math.floor(Math.min(innerWidth / SCREEN_W, (innerHeight - 64) / SCREEN_H)));
+  const scale = Math.max(1, Math.floor(Math.min(innerWidth / SCREEN_W, innerHeight / SCREEN_H)));
   canvas.style.width = `${SCREEN_W * scale}px`;
   canvas.style.height = `${SCREEN_H * scale}px`;
+}
+
+/** The level key in the page's link, such as `#key=PREENING`, so that a link can start a game at a level. */
+function linkedKey(): string | null {
+  const hash = location.hash.slice(1);
+  return hash.startsWith(KEY_PARAM) ? hash.slice(KEY_PARAM.length) : null;
+}
+
+function showKey(key: string | null): void {
+  history.replaceState(null, "", key ? `#${KEY_PARAM}${key}` : location.pathname + location.search);
+}
+
+/** The folder a query parameter names, such as `?theme=cats` or `?levels=sample`, or "original" if it names none. */
+function folderParam(params: URLSearchParams, name: string): string {
+  const folder = params.get(name);
+  return folder && /^[a-z0-9-]+$/.test(folder) ? folder : DEFAULT_FOLDER;
+}
+
+function localStorageIfAllowed(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 async function start(): Promise<void> {
   fit();
   addEventListener("resize", fit);
 
+  const params = new URLSearchParams(location.search);
+  const themeFolder = folderParam(params, "theme");
+  const collection = folderParam(params, "levels");
   const keyboard = new Keyboard(window);
-  let game: Game;
+  let app: App;
   try {
-    const theme = await loadTheme((path) => fetchBytes(`themes/cats/${path}`), decodeImage);
-    const collection = parseCollection(JSON.parse(new TextDecoder().decode(await fetchBytes("levels/sample/levels.json"))));
-    game = new Game(theme, keyboard, collection.levels[0]);
+    const [theme, levels, labels] = await Promise.all([
+      loadTheme(themeFolder, (path) => fetchBytes(`themes/${path}`), decodeImage),
+      fetchBytes(`levels/${collection}/levels.json`).then((bytes) => parseCollection(JSON.parse(new TextDecoder().decode(bytes)))),
+      suicideKeyLabels(),
+    ]);
+    app = new App(theme, levels, keyboard, {
+      storage: localStorageIfAllowed(),
+      collection,
+      scrolltext: localiseScrollText(theme.scrolltext, labels),
+      onKey: showKey,
+    });
   } catch (error) {
     message.textContent = (error as Error).message;
     return;
   }
+  message.remove();
+
+  const key = linkedKey();
+  if (key && !app.startAtKey(key)) showKey(null);
+  addEventListener("hashchange", () => {
+    const key = linkedKey();
+    if (key) app.startAtKey(key);
+  });
 
   const fb = new Framebuffer(SCREEN_W, SCREEN_H);
   let last = performance.now();
@@ -65,17 +107,13 @@ async function start(): Promise<void> {
     last = now;
     if (pending > FRAME_MS * MAX_CATCH_UP_FRAMES) pending = FRAME_MS;
     while (pending >= FRAME_MS) {
-      game.tick();
+      app.tick();
       keyboard.endFrame();
       pending -= FRAME_MS;
     }
-    game.draw(fb);
+    app.draw(fb);
     fb.present(image);
     context.putImageData(image, 0, 0);
-    const status = game.status;
-    nameText.textContent = status.name;
-    timeText.textContent = String(status.time);
-    message.textContent = status.message ?? "";
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

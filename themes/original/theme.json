@@ -1,0 +1,7 @@
+{
+  "name": "Original",
+  "sprites": "sprites.png",
+  "font": "font.png",
+  "congrats": "congrats.png",
+  "scrolltext": "scrolltext.txt"
+}

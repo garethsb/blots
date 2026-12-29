@@ -15,6 +15,13 @@ export function rgba(r: number, g: number, b: number, a = 255): number {
   return pixel[0];
 }
 
+const ALPHA = rgba(0, 0, 0, 255);
+
+/** Whether a pixel is fully transparent: pictures are either opaque or transparent, with nothing between. */
+export function isTransparent(pixel: number): boolean {
+  return (pixel & ALPHA) === 0;
+}
+
 export function newImage(width: number, height: number, fill = BLACK): Image {
   return { width, height, pixels: new Uint32Array(width * height).fill(fill) };
 }

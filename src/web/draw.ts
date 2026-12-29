@@ -1,7 +1,7 @@
 import { BlotState, CELL, Dir, EXPLOSION_SMALL_FRAMES, H, Simulation, Tile, W } from "../engine";
 import type { Framebuffer } from "./framebuffer";
 import { BLACK } from "./image";
-import { ESCAPE_ROW, Pose, SPRITE, spriteAt, Thing, THINGS_ROW } from "./sheet";
+import { ESCAPE_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, Pose, SPRITE, spriteAt, Thing, THINGS_ROW } from "./sheet";
 import type { Theme } from "./theme";
 
 const WALK: Record<Dir, number> = { [Dir.Left]: Pose.Left, [Dir.Right]: Pose.Right, [Dir.Up]: Pose.Up, [Dir.Down]: Pose.Down };
@@ -15,9 +15,46 @@ const CELL_THINGS: Partial<Record<number, number>> = {
   [Tile.Earth]: Thing.Earth,
 };
 
+/** The screen: the board, with a row for the status bar below. */
+export const SCREEN_W = W * SPRITE;
+export const SCREEN_H = (H + 1) * SPRITE;
+
 export function drawSprite(fb: Framebuffer, theme: Theme, row: number, column: number, x: number, y: number): void {
   const [sx, sy] = spriteAt(row, column);
   fb.blit(theme.sprites, sx, sy, SPRITE, SPRITE, x, y);
+}
+
+/** Draws text in the theme's font, over whatever is already there. Characters the font lacks show as "?". */
+export function drawText(fb: Framebuffer, theme: Theme, text: string, x: number, y: number): void {
+  for (let i = 0; i < text.length; i++) {
+    let g = text.charCodeAt(i) - 32;
+    if (g < 0 || g >= GLYPHS) g = "?".charCodeAt(0) - 32;
+    fb.blit(theme.font, (g % FONT_COLUMNS) * GLYPH_W, Math.floor(g / FONT_COLUMNS) * GLYPH_H, GLYPH_W, GLYPH_H, x + i * GLYPH_W, y, true);
+  }
+}
+
+/** Draws text centred across the screen. */
+export function drawCentred(fb: Framebuffer, theme: Theme, text: string, y: number): void {
+  drawText(fb, theme, text, (SCREEN_W - text.length * GLYPH_W) >> 1, y);
+}
+
+/** Draws the panel across the screen, as the background for a line of text. */
+export function drawPanelRow(fb: Framebuffer, theme: Theme, y: number): void {
+  for (let x = 0; x < SCREEN_W; x += SPRITE) drawSprite(fb, theme, THINGS_ROW, Thing.Panel, x, y);
+}
+
+export function pad(n: number, digits: number): string {
+  return String(n).padStart(digits, "0");
+}
+
+/** The status bar below the board: the time left, the level's name and the score. */
+export function drawStatusBar(fb: Framebuffer, theme: Theme, sim: Simulation, name: string, score: number): void {
+  const y = H * SPRITE;
+  drawPanelRow(fb, theme, y);
+  drawText(fb, theme, pad(Math.max(0, sim.time), 3), 0, y);
+  drawText(fb, theme, name, (SCREEN_W - SPRITE - name.length * GLYPH_W) >> 1, y);
+  const s = pad(score, 6);
+  drawText(fb, theme, s, SCREEN_W - s.length * GLYPH_W, y);
 }
 
 /** Draws the board: cells, escaping blots, moving objects, standing blots, then any explosions. */
