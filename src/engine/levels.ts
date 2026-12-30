@@ -1,5 +1,8 @@
 import { H, W } from "./rules.ts";
-import { LEVEL_TILES, tileChar } from "./tiles.ts";
+import { LEVEL_TILES, Tile, tileChar } from "./tiles.ts";
+
+/** The longest time limit, in seconds, since the screens show it in three digits. */
+export const MAX_TIME_LIMIT = 999;
 
 export interface Level {
   name: string;
@@ -38,7 +41,9 @@ export function parseLevel(json: LevelJson): Level {
   const { name, key, time, map } = json;
   if (typeof name !== "string" || !name) throw new Error("A level needs a name");
   if (key !== undefined && (typeof key !== "string" || !/^[A-Z]{8}$/.test(key))) throw new Error(`${name}: the key must be eight capital letters`);
-  if (!Number.isInteger(time) || time < 1) throw new Error(`${name}: the time must be a whole number of seconds`);
+  if (!Number.isInteger(time) || time < 1 || time > MAX_TIME_LIMIT) {
+    throw new Error(`${name}: the time must be a whole number of seconds, from 1 to ${MAX_TIME_LIMIT}`);
+  }
   if (!Array.isArray(map) || map.length !== H) throw new Error(`${name}: the map must have ${H} rows`);
   const grid = new Uint8Array(W * H);
   map.forEach((row, y) => {
@@ -61,11 +66,28 @@ export function levelToJson(level: Level): LevelJson {
   return key === undefined ? { name, time, map } : { name, key, time, map };
 }
 
+/**
+ * What stops a level being played, or null if nothing does. A map can be read without being
+ * playable, as a level being edited often is.
+ */
+export function levelProblem(level: Level): string | null {
+  const count = (tile: number) => level.grid.filter((v) => v === tile).length;
+  const blue = count(Tile.BlueStart);
+  const red = count(Tile.RedStart);
+  if (blue + red === 0) return "there must be at least one blot";
+  if (blue > 1) return "there can only be one blue blot";
+  if (red > 1) return "there can only be one red blot";
+  return null;
+}
+
 export function parseCollection(json: LevelCollectionJson): LevelCollection {
   if (!Array.isArray(json.levels) || json.levels.length === 0) throw new Error("A collection needs at least one level");
   const levels = json.levels.map(parseLevel);
   const keys = new Set<string>();
-  for (const { name, key } of levels) {
+  for (const level of levels) {
+    const { name, key } = level;
+    const problem = levelProblem(level);
+    if (problem) throw new Error(`${name}: ${problem}`);
     if (key === undefined) continue;
     if (keys.has(key)) throw new Error(`${name}: the key ${key} is already used by another level`);
     keys.add(key);

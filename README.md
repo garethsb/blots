@@ -26,9 +26,15 @@ Then open the address it prints, normally <http://localhost:5173/>.
 | Move | Arrow keys | W A S D |
 | Self-destruct | Backspace and `\` together | Tab and `` ` `` together |
 
-Get both blots off the edge of the board before the time runs out. On the title screen, press H for the high scores, K to type a level's key, or any other key to start. Escape goes back to the title screen.
+Get both blots off the edge of the board before the time runs out. On the title screen, press H for the high scores, K to type a level's key, E for the level editor, or any other key to start. Escape goes back to the title screen.
 
 Each level has a key, shown before the level starts. While you play, the address ends with the level's key, such as `#key=PREENING`, so you can send a friend a link to the level you are stuck on.
+
+## Making levels
+
+Press E on the title screen to open the level editor. Draw with the mouse, choosing what to draw from the row below the board, and press H in the editor for its keys. Your levels are kept by your browser; add `?levels=local` to the address to play them as a game.
+
+Press S to share a link to the level you are editing, which opens it for your friend to try or add to their own levels. Press E to save all your levels as a `levels.json` file, and I to add the levels from one.
 
 ## Tests
 
@@ -54,8 +60,8 @@ npm run preview
 
 | Path | Contents |
 |---|---|
-| `src/engine/` | The game engine: the rules, the simulation, level collections and input logs. It has no dependency on a browser, and Node.js can run it directly, without building. |
-| `src/web/` | The web page: the screens, drawing, themes, the keyboard and high scores |
+| `src/engine/` | The game engine: the rules, the simulation, level collections, links to levels and input logs. It has no dependency on a browser, and Node.js can run it directly, without building. |
+| `src/web/` | The web page: the screens, the level editor, drawing, themes, the keyboard and high scores |
 | `themes/` | The graphics, one folder for each theme |
 | `levels/` | The levels, one folder for each collection |
 | `tools/` | Tools that draw the cats theme and export the original game's files |

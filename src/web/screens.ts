@@ -4,15 +4,29 @@ import { drawBoard, drawCentred, drawPanelRow, drawSprite, drawStatusBar, drawTe
 import type { Framebuffer } from "./framebuffer";
 import { MODIFIERS } from "./keyboard";
 import { SPRITE, Thing, THINGS_ROW } from "./sheet";
+import type { Theme } from "./theme";
 import { Title } from "./title";
+
+/** A mouse or touch event, in screen pixels. */
+export interface PointerInfo {
+  type: "down" | "move" | "up";
+  x: number;
+  y: number;
+  /** As in `PointerEvent.buttons`: 1 for the primary button, 2 for the secondary. */
+  buttons: number;
+}
 
 export interface Screen {
   tick(): void;
   draw(fb: Framebuffer): void;
   press(e: KeyboardEvent): void;
+  pointer?(e: PointerInfo): void;
 }
 
-/** The title screen: H shows the high scores, K asks for a key, and any other key starts at the first level. */
+/**
+ * The title screen: H shows the high scores, K asks for a key, E opens the level editor, and any
+ * other key starts at the first level.
+ */
 export class TitleScreen implements Screen {
   private readonly title: Title;
 
@@ -32,7 +46,22 @@ export class TitleScreen implements Screen {
     if (MODIFIERS.has(e.code) || e.code === "Escape") return;
     if (e.code === "KeyH") this.app.show(new HighScoreScreen(this.app, () => this.app.toTitle()));
     else if (e.code === "KeyK") this.app.show(new KeyEntryScreen(this.app));
+    else if (e.code === "KeyE") this.app.openEditor();
     else this.app.startGame(1);
+  }
+}
+
+/** A metal frame round the screen, with a panel for text on every other row inside it. */
+export function drawFramedPanels(fb: Framebuffer, theme: Theme): void {
+  fb.clear();
+  for (let y = 2 * SPRITE; y <= 14 * SPRITE; y += 2 * SPRITE) drawPanelRow(fb, theme, y);
+  for (let i = 0; i < W; i++) {
+    drawSprite(fb, theme, THINGS_ROW, Thing.Metal, i * SPRITE, 0);
+    drawSprite(fb, theme, THINGS_ROW, Thing.Metal, i * SPRITE, SCREEN_H - SPRITE);
+  }
+  for (let j = 1; j < H; j++) {
+    drawSprite(fb, theme, THINGS_ROW, Thing.Metal, 0, j * SPRITE);
+    drawSprite(fb, theme, THINGS_ROW, Thing.Metal, SCREEN_W - SPRITE, j * SPRITE);
   }
 }
 
@@ -45,16 +74,7 @@ export class PreLevelScreen implements Screen {
   draw(fb: Framebuffer): void {
     const { app } = this;
     const { theme, game, level } = app;
-    fb.clear();
-    for (let y = 2 * SPRITE; y <= 14 * SPRITE; y += 2 * SPRITE) drawPanelRow(fb, theme, y);
-    for (let i = 0; i < W; i++) {
-      drawSprite(fb, theme, THINGS_ROW, Thing.Metal, i * SPRITE, 0);
-      drawSprite(fb, theme, THINGS_ROW, Thing.Metal, i * SPRITE, SCREEN_H - SPRITE);
-    }
-    for (let j = 1; j < H; j++) {
-      drawSprite(fb, theme, THINGS_ROW, Thing.Metal, 0, j * SPRITE);
-      drawSprite(fb, theme, THINGS_ROW, Thing.Metal, SCREEN_W - SPRITE, j * SPRITE);
-    }
+    drawFramedPanels(fb, theme);
     drawText(fb, theme, `Screen ${pad(game.level, 3)}`, 108, 32);
     drawCentred(fb, theme, level.name, 64);
     drawText(fb, theme, `Time   ${pad(level.timeLimit, 3)}`, 108, 96);
@@ -94,15 +114,26 @@ export class PlayScreen implements Screen {
   }
 }
 
-/** Typed text entry, as used for the level key and the high-score name. */
+export interface TextEntryOptions {
+  initial?: string;
+  /** Keeps letters as they are typed, rather than in capitals. */
+  keepCase?: boolean;
+  /** Which characters can be typed; any printable character, if not given. */
+  accepts?: (ch: string) => boolean;
+}
+
+/** Typed text entry, as used for the level key, the high-score name and the editor's questions. */
 abstract class TextEntryScreen implements Screen {
-  protected text = "";
+  protected text: string;
 
   constructor(
     protected readonly app: App,
     private readonly prompt: string,
     private readonly maxLength: number,
-  ) {}
+    private readonly options: TextEntryOptions = {},
+  ) {
+    this.text = options.initial ?? "";
+  }
 
   tick(): void {}
 
@@ -121,11 +152,34 @@ abstract class TextEntryScreen implements Screen {
     } else if (e.code === "Backspace" || e.code === "Delete") {
       this.text = this.text.slice(0, -1);
     } else if (e.key.length === 1 && e.key >= " " && e.key <= "~" && this.text.length < this.maxLength) {
-      this.text += e.key.toUpperCase();
+      const ch = this.options.keepCase ? e.key : e.key.toUpperCase();
+      if (this.options.accepts?.(ch) ?? true) this.text += ch;
     }
   }
 
   protected abstract submit(): void;
+}
+
+/** Asks a question, giving the answer, or null if Escape is pressed. */
+export class PromptScreen extends TextEntryScreen {
+  constructor(
+    app: App,
+    prompt: string,
+    maxLength: number,
+    options: TextEntryOptions,
+    private readonly done: (text: string | null) => void,
+  ) {
+    super(app, prompt, maxLength, options);
+  }
+
+  press(e: KeyboardEvent): void {
+    if (e.code === "Escape") this.done(null);
+    else super.press(e);
+  }
+
+  protected submit(): void {
+    this.done(this.text);
+  }
 }
 
 class KeyEntryScreen extends TextEntryScreen {
@@ -152,20 +206,29 @@ export class NameEntryScreen extends TextEntryScreen {
   }
 }
 
-/** A line of text, until a key is pressed. */
+/** A line of text, or a list of lines, until a key is pressed. */
 export class MessageScreen implements Screen {
   constructor(
     private readonly app: App,
-    private readonly message: string,
+    private readonly message: string | readonly string[],
     private readonly done: () => void,
   ) {}
 
   tick(): void {}
 
   draw(fb: Framebuffer): void {
+    const { theme } = this.app;
     fb.clear();
-    drawPanelRow(fb, this.app.theme, 32);
-    drawText(fb, this.app.theme, this.message, 48, 32);
+    if (typeof this.message === "string") {
+      drawPanelRow(fb, theme, 32);
+      drawText(fb, theme, this.message, 48, 32);
+      return;
+    }
+    this.message.forEach((line, i) => {
+      const y = (i + 1) * SPRITE;
+      drawPanelRow(fb, theme, y);
+      drawText(fb, theme, line, 8, y);
+    });
   }
 
   press(e: KeyboardEvent): void {

@@ -108,6 +108,7 @@ The screen is the board, with a status bar beneath it showing the time left, the
 
 - H shows the high-score table.
 - K asks for a level's key, and starts a game at that level.
+- E opens the level editor (§15).
 - Any other key starts a game at the first level.
 
 **Before each level**, a screen shows the level's number, name, time limit and key, with the score and lives so far, until a key is pressed.
@@ -148,7 +149,7 @@ There are two themes:
 
 ## 14. Levels
 
-Levels come in collections: a folder in `levels/` with a `levels.json` file, which gives the collection's name and its levels. Each level has a name, a time limit in seconds, a map of 15 rows of 20 characters and, optionally, a key of eight capital letters, which must be different for each level in the collection:
+Levels come in collections: a folder in `levels/` with a `levels.json` file, which gives the collection's name and its levels. Each level has a name, a time limit of 1 to 999 seconds, a map of 15 rows of 20 characters and, optionally, a key of eight capital letters, which must be different for each level in the collection:
 
 | Character | Element |
 |---|---|
@@ -161,7 +162,7 @@ Levels come in collections: a folder in `levels/` with a `levels.json` file, whi
 | `B` | Blue blot |
 | `R` | Red blot |
 
-A level can leave out one of the blots, in which case only one blot needs to get out.
+Each blot starts in at most one place. A level can leave out one of the blots, in which case only one blot needs to get out, but it must have at least one.
 
 There are two collections:
 
@@ -170,16 +171,46 @@ There are two collections:
 
 Each collection has its own high-score table.
 
-## 15. Links
+## 15. The level editor
+
+The editor works on your own collection of levels, which the browser keeps. It starts with a new level: metal round the edge, earth inside, and the two blots side by side in the middle. It shows one level at a time, with the eight characters of a map below it to draw with. It opens on the last of your levels, and levels are added after the one being edited, so they go at the end unless you have moved to another level, whether they are new, copied, from a file, or from a link (§16). Each of your levels has a key, made up of random letters when the level is added, unless it brings a key that none of your other levels has.
+
+- Clicking or dragging on the board draws the chosen element, and the right button draws empty space. Drawing a blot moves it, since each blot starts in one place.
+- 1 to 8, or clicking below the board, chooses what to draw.
+- Left and Right go to the previous or next level, and with Shift they move the level earlier or later in the collection.
+- N adds a new level after this one, D adds a copy of it with a new key, and X removes it.
+- R renames the level, L sets its time limit, and K changes its key. Names are up to 30 characters, in the font's printable ASCII.
+- U undoes the last change, as far back as when the page was opened, and Y redoes a change that was undone, until another change is made.
+- T tries the level, once, and says whether it was solved.
+- S copies a link to the level (§16), or puts it in the address bar if the browser does not allow copying.
+- E saves your levels as a `levels.json` file, in the same form as the collections in `levels/`. I adds the levels from such a file after the current level.
+- P plays your levels as a game, with `?levels=local`.
+- H lists these keys, and Escape goes back to the title screen.
+
+Every change is saved as it is made. A level can be saved while it cannot yet be played, but it cannot be tried or shared, and a game of your levels leaves it out.
+
+## 16. Links
 
 The page's address chooses the theme and the levels, and can start at a level:
 
 - `?theme=cats` uses the cats theme instead of the original.
-- `?levels=sample` plays the sample collection instead of the original.
+- `?levels=sample` plays the sample collection instead of the original, and `?levels=local` plays your levels from the editor.
 - `#key=PREENING` starts a game at the level with that key. While a game is being played, the address shows the current level's key, so it can be shared, as in "try this one!"
+- `#level=…` offers a single level, shared from the editor, to try and to add to your levels. If one of your levels already has the same name, time limit and map, it offers to edit that one instead.
 
-## 16. Still to come
+A shared level is written in bytes, then in base64url without padding:
 
-- A level editor, and a way to share levels.
+| Bytes | Contents |
+|---|---|
+| 1 | The format's version: 1 |
+| 2 | The time limit in seconds, low byte first |
+| 1 | The length of the name, in bytes |
+| As given | The name, in UTF-8 |
+| 300 | The map, row by row from the top, each cell the character code of its map character |
+
+A shared level has no key, since keys belong to collections.
+
+## 17. Still to come
+
 - Online play, and touch controls for phones and tablets.
 - More themes.

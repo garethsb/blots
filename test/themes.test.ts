@@ -6,15 +6,13 @@ import { drawBoard, drawStatusBar, drawText, SCREEN_H, SCREEN_W } from "../src/w
 import { Framebuffer } from "../src/web/framebuffer";
 import { isTransparent } from "../src/web/image";
 import { SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
-import { loadTheme, type Theme } from "../src/web/theme";
+import type { Theme } from "../src/web/theme";
 import { catsSheet } from "../tools/cats";
-import { decodePng, encodePng } from "../tools/png";
+import { encodePng } from "../tools/png";
+import { readTheme } from "./helpers";
 
 /** Set BLOTS_SNAPSHOTS to a folder to save pictures of the themes. */
 const SNAPSHOTS = process.env.BLOTS_SNAPSHOTS;
-
-export const readTheme = (folder: string) =>
-  loadTheme(folder, async (path) => new Uint8Array(readFileSync(join("themes", path))), async (bytes) => decodePng(bytes));
 
 const original = parseCollection(JSON.parse(readFileSync("levels/original/levels.json", "utf8")));
 

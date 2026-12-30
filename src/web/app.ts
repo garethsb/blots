@@ -1,12 +1,15 @@
 import { findKey, type Level, type LevelCollection } from "../engine";
+import { EditorScreen, SharedLevelScreen } from "./editor";
 import type { Framebuffer } from "./framebuffer";
 import { type HighScore, highScoresKey, insertHighScore, loadHighScores, qualifies, saveHighScores, type Storage } from "./highscores";
 import type { Keyboard } from "./keyboard";
+import { LOCAL_LEVELS, localCollection, LocalLevels } from "./locallevels";
 import {
   CongratsScreen,
   ContinueScreen,
   HighScoreScreen,
   NameEntryScreen,
+  type PointerInfo,
   PreLevelScreen,
   type Screen,
   TitleScreen,
@@ -29,6 +32,20 @@ export interface AppOptions {
   scrolltext?: string;
   /** Told the key of each level as it is about to be played, and null on returning to the title screen. */
   onKey?: (key: string | null) => void;
+  /** What the editor needs from the page, without which it cannot save files or share links. */
+  page?: Page;
+}
+
+/** What the level editor needs from the page around the game. */
+export interface Page {
+  /** Saves a file to the player's computer. */
+  download(filename: string, text: string): void;
+  /** Asks the player for a file, and gives its text, or null if they choose none. */
+  openFile(): Promise<string | null>;
+  /** Copies a link to a level, or puts it in the address bar if it cannot, giving whether it copied it. */
+  shareLevel(link: string): Promise<boolean>;
+  /** Opens the game with your levels instead. */
+  playLocalLevels(): void;
 }
 
 const STARTING_LIVES = 5;
@@ -44,10 +61,11 @@ export class App {
   highScores: HighScore[];
   readonly scrolltext: string;
   private screen: Screen;
+  private local: LocalLevels | null = null;
 
   constructor(
     readonly theme: Theme,
-    readonly levels: LevelCollection,
+    public levels: LevelCollection,
     readonly keyboard: Keyboard,
     private readonly options: AppOptions,
   ) {
@@ -55,6 +73,16 @@ export class App {
     this.scrolltext = options.scrolltext ?? theme.scrolltext;
     this.screen = new TitleScreen(this);
     keyboard.onPress = (e) => this.screen.press(e);
+  }
+
+  get page(): Page | undefined {
+    return this.options.page;
+  }
+
+  /** The levels made in the editor, read when first needed. */
+  get localLevels(): LocalLevels {
+    this.local ??= new LocalLevels(this.options.storage);
+    return this.local;
   }
 
   get level(): Level {
@@ -69,13 +97,35 @@ export class App {
     this.screen.draw(fb);
   }
 
+  pointer(e: PointerInfo): void {
+    this.screen.pointer?.(e);
+  }
+
   show(screen: Screen): void {
     this.screen = screen;
   }
 
+  /** Returns to the title screen. A game of your levels picks up any changes made in the editor. */
   toTitle(): void {
     this.options.onKey?.(null);
+    if (this.options.collection === LOCAL_LEVELS && this.local) {
+      try {
+        this.levels = localCollection(this.local.levels);
+      } catch {
+        // Keep the levels that could be played before.
+      }
+    }
     this.show(new TitleScreen(this));
+  }
+
+  openEditor(): void {
+    this.options.onKey?.(null);
+    this.show(new EditorScreen(this));
+  }
+
+  /** Offers to try a level from a link, or to add it to your levels. */
+  openSharedLevel(level: Level): void {
+    this.show(new SharedLevelScreen(this, level));
   }
 
   startGame(level: number): void {

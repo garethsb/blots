@@ -57,6 +57,21 @@ export function drawStatusBar(fb: Framebuffer, theme: Theme, sim: Simulation, na
   drawText(fb, theme, s, SCREEN_W - s.length * GLYPH_W, y);
 }
 
+/** Draws a level as it starts, with each blot standing where it starts, as the editor shows it. */
+export function drawLevel(fb: Framebuffer, theme: Theme, grid: Uint8Array): void {
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) drawLevelTile(fb, theme, grid[x + y * W], x * SPRITE, y * SPRITE);
+  }
+}
+
+/** Draws one of the tiles a level is made of. */
+export function drawLevelTile(fb: Framebuffer, theme: Theme, tile: number, x: number, y: number): void {
+  const column = CELL_THINGS[tile];
+  if (tile === Tile.BlueStart || tile === Tile.RedStart) drawSprite(fb, theme, tile === Tile.BlueStart ? 0 : 1, Pose.Idle, x, y);
+  else if (column === undefined) fb.fill(x, y, SPRITE, SPRITE, BLACK);
+  else drawSprite(fb, theme, THINGS_ROW, column, x, y);
+}
+
 /** Draws the board: cells, escaping blots, moving objects, standing blots, then any explosions. */
 export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows = H): void {
   const picture = sim.picture;

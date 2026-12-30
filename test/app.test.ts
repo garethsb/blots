@@ -8,28 +8,12 @@ import { Framebuffer } from "../src/web/framebuffer";
 import { Keyboard } from "../src/web/keyboard";
 import { localiseScrollText } from "../src/web/scrolltext";
 import { encodePng } from "../tools/png";
-import { readTheme } from "./themes.test";
+import { FakeStorage, FakeWindow, readTheme } from "./helpers";
 
 /** Set BLOTS_SNAPSHOTS to a folder to save pictures of the screens this test visits. */
 const SNAPSHOTS = process.env.BLOTS_SNAPSHOTS;
 
 const readLevels = (collection: string) => parseCollection(JSON.parse(readFileSync(`levels/${collection}/levels.json`, "utf8")));
-
-class FakeWindow extends EventTarget {
-  key(type: "keydown" | "keyup", code: string, key = code): void {
-    this.dispatchEvent(Object.assign(new Event(type), { code, key, repeat: false, preventDefault() {} }));
-  }
-}
-
-class FakeStorage {
-  readonly items = new Map<string, string>();
-  getItem(key: string): string | null {
-    return this.items.get(key) ?? null;
-  }
-  setItem(key: string, value: string): void {
-    this.items.set(key, value);
-  }
-}
 
 async function start(theme = "original", collection = "original", storage = new FakeStorage()) {
   const window = new FakeWindow();
