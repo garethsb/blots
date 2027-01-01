@@ -60,14 +60,14 @@ npm run preview
 
 | Path | Contents |
 |---|---|
-| `src/engine/` | The game engine: the rules, the simulation, level collections, links to levels and input logs. It has no dependency on a browser, and Node.js can run it directly, without building. |
-| `src/web/` | The web page: the screens, the level editor, drawing, themes, the keyboard and high scores |
-| `themes/` | The graphics, one folder for each theme |
-| `levels/` | The levels, one folder for each collection |
-| `tools/` | Tools that draw the cats theme and export the original game's files |
-| `test/` | Tests |
-| `screenshots/` | Pictures for this README |
-| `blots.md` | The design and specification |
+| [`src/engine/`](src/engine/) | The game engine: the rules, the simulation, level collections, links to levels and input logs. It has no dependency on a browser, and Node.js can run it directly, without building. |
+| [`src/web/`](src/web/) | The web page: the screens, the level editor, drawing, themes, the keyboard and high scores |
+| [`themes/`](themes/) | The graphics, one folder for each theme |
+| [`levels/`](levels/) | The levels, one folder for each collection |
+| [`tools/`](tools/) | Tools that draw the cats theme and export the original game's files |
+| [`test/`](test/) | Tests |
+| [`screenshots/`](screenshots/) | Pictures for this README |
+| [`blots.md`](blots.md) | The design and specification |
 
 ## Credits
 
@@ -83,9 +83,9 @@ The graphics and the levels are not code, and are licensed separately, as descri
 
 | Folder | Copyright | Licence |
 |---|---|---|
-| `themes/original/` | Martin Bright | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
-| `themes/cats/` | Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
-| `levels/original/` | The Blots contributors | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
-| `levels/sample/` | Gareth Sylvester-Bradley | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| [`themes/original/`](themes/original/) | Martin Bright | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| [`themes/cats/`](themes/cats/) | Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| [`levels/original/`](levels/original/) | The Blots contributors | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| [`levels/sample/`](levels/sample/) | Gareth Sylvester-Bradley | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 
-The screenshots in `screenshots/` show graphics from `themes/` and levels from `levels/`, and are covered by those folders' licences.
+The screenshots in [`screenshots/`](screenshots/) show graphics from [`themes/`](themes/) and levels from [`levels/`](levels/), and are covered by those folders' licences.
