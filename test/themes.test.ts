@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NO_INPUT, parseCollection, Simulation } from "../src/engine";
-import { drawBoard, drawStatusBar, drawText, SCREEN_H, SCREEN_W } from "../src/web/draw";
+import { NO_INPUT, parseCollection, Simulation, Tile } from "../src/engine";
+import { drawBoard, drawLevelTile, drawStatusBar, drawText, SCREEN_H, SCREEN_W } from "../src/web/draw";
 import { Framebuffer } from "../src/web/framebuffer";
-import { isTransparent } from "../src/web/image";
-import { ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
+import { BLACK, isTransparent } from "../src/web/image";
+import { GLYPH_W, ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
 import type { Theme } from "../src/web/theme";
 import { catsSheet } from "../tools/cats";
 import { extendedSheet } from "../tools/extended";
@@ -47,6 +47,21 @@ describe("the themes", () => {
   it("lets a sprite sheet leave out the extra elements", async () => {
     const [original, cats, extended] = await Promise.all([readTheme("original"), readTheme("cats"), readTheme("extended")]);
     expect([original, cats, extended].map((theme) => theme.sprites.height)).toEqual([ORIGINAL_SHEET_ROWS * SPRITE, ORIGINAL_SHEET_ROWS * SPRITE, SHEET_ROWS * SPRITE]);
+  });
+
+  it("draws an element the sheet leaves out as its map character", async () => {
+    const theme = await readTheme("original");
+    const drawn = (draw: (fb: Framebuffer) => void) => {
+      const fb = new Framebuffer(SPRITE, SPRITE);
+      draw(fb);
+      return Array.from(fb.pixels);
+    };
+    expect(drawn((fb) => drawLevelTile(fb, theme, Tile.SteelBall, 0, 0))).toEqual(
+      drawn((fb) => {
+        fb.fill(0, 0, SPRITE, SPRITE, BLACK);
+        drawText(fb, theme, "@", (SPRITE - GLYPH_W) / 2, 0);
+      }),
+    );
   });
 
   it("draws the extended theme with tools/draw-extended.ts, changing only the boulder from the original", async () => {

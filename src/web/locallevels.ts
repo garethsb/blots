@@ -1,11 +1,17 @@
-import { H, LEVEL_TILES, type Level, type LevelCollection, type LevelCollectionJson, levelProblem, levelToJson, parseLevel, Tile, W } from "../engine";
+import { H, type Level, type LevelCollection, type LevelCollectionJson, levelProblem, levelToJson, parseLevel, Tile, W } from "../engine";
 import type { Storage } from "./highscores";
 
 /** The name `?levels=` gives to the levels made in the editor, which the browser keeps. */
 export const LOCAL_LEVELS = "local";
 
-/** What the editor can draw with, in the order of the map characters. */
-export const PALETTE: readonly number[] = [...LEVEL_TILES];
+/**
+ * What the editor can draw with, in two pages: the original game's elements, then the extra
+ * elements, each in the place of the original element it is most like.
+ */
+export const PALETTE: readonly (readonly number[])[] = [
+  [Tile.Empty, Tile.Earth, Tile.Brick, Tile.Metal, Tile.Boulder, Tile.Bomb, Tile.BlueStart, Tile.RedStart],
+  [Tile.Empty, Tile.Clay, Tile.Dynamite, Tile.SquareEmp, Tile.SteelBall, Tile.RoundEmp, Tile.Sand, Tile.Gunpowder],
+];
 
 /** The longest name, which fits the status bar. */
 export const MAX_NAME = 30;

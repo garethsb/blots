@@ -1,19 +1,56 @@
-import { BlotState, CELL, Dir, EXPLOSION_SMALL_FRAMES, H, Simulation, Tile, W } from "../engine";
+import { BlotState, CELL, Dir, EXPLOSION_SMALL_FRAMES, H, Simulation, Tile, tileChar, W } from "../engine";
 import type { Framebuffer } from "./framebuffer";
 import { BLACK } from "./image";
-import { ESCAPE_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, Pose, SPRITE, spriteAt, Thing, THINGS_ROW } from "./sheet";
+import { ESCAPE_ROW, Extra, EXTRA_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, Pose, SPRITE, spriteAt, Thing, THINGS_ROW } from "./sheet";
 import type { Theme } from "./theme";
 
 const WALK: Record<Dir, number> = { [Dir.Left]: Pose.Left, [Dir.Right]: Pose.Right, [Dir.Up]: Pose.Up, [Dir.Down]: Pose.Down };
 
-/** The picture for each element a cell can show; anything else is drawn as empty. */
-const CELL_THINGS: Partial<Record<number, number>> = {
-  [Tile.Bomb]: Thing.Bomb,
-  [Tile.Boulder]: Thing.Boulder,
-  [Tile.Brick]: Thing.Brick,
-  [Tile.Metal]: Thing.Metal,
-  [Tile.Earth]: Thing.Earth,
+/**
+ * The pictures of an element: where the first is in the sheet, whether it is animated, and the
+ * picture it alternates with its first while it falls, if it has one.
+ */
+interface Look {
+  row: number;
+  column: number;
+  animated?: boolean;
+  falling?: number;
+}
+
+/** The pictures for each element a cell can show; anything else is drawn as empty. */
+const LOOKS: Partial<Record<number, Look>> = {
+  [Tile.Bomb]: { row: THINGS_ROW, column: Thing.Bomb, animated: true },
+  [Tile.Boulder]: { row: THINGS_ROW, column: Thing.Boulder },
+  [Tile.Brick]: { row: THINGS_ROW, column: Thing.Brick },
+  [Tile.Metal]: { row: THINGS_ROW, column: Thing.Metal },
+  [Tile.Earth]: { row: THINGS_ROW, column: Thing.Earth },
+  [Tile.SteelBall]: { row: EXTRA_ROW, column: Extra.SteelBall },
+  [Tile.RoundEmp]: { row: EXTRA_ROW, column: Extra.RoundEmp, animated: true },
+  [Tile.SquareEmp]: { row: EXTRA_ROW, column: Extra.SquareEmp, animated: true },
+  [Tile.Clay]: { row: EXTRA_ROW, column: Extra.Clay },
+  [Tile.Sand]: { row: EXTRA_ROW, column: Extra.Sand, falling: Extra.SandFalling },
+  [Tile.Gunpowder]: { row: EXTRA_ROW, column: Extra.Gunpowder, animated: true, falling: Extra.GunpowderFalling },
+  [Tile.Dynamite]: { row: EXTRA_ROW, column: Extra.Dynamite, animated: true },
 };
+
+/**
+ * Draws an element, if the tile is one, as it looks in the given picture of its animation. An
+ * element whose row the theme's sheet leaves out is drawn as its map character.
+ */
+function drawElement(fb: Framebuffer, theme: Theme, tile: number, picture: number, falling: boolean, x: number, y: number): boolean {
+  const look = LOOKS[tile];
+  if (!look) return false;
+  if ((look.row + 1) * SPRITE > theme.sprites.height) {
+    fb.fill(x, y, SPRITE, SPRITE, BLACK);
+    drawText(fb, theme, tileChar(tile), x + (SPRITE - GLYPH_W) / 2, y);
+    return true;
+  }
+  let column = look.column;
+  if (falling && look.falling !== undefined) column = picture ? look.falling : look.column;
+  else if (look.animated) column += picture;
+  drawSprite(fb, theme, look.row, column, x, y);
+  return true;
+}
 
 /** The screen: the board, with a row for the status bar below. */
 export const SCREEN_W = W * SPRITE;
@@ -66,10 +103,8 @@ export function drawLevel(fb: Framebuffer, theme: Theme, grid: Uint8Array): void
 
 /** Draws one of the tiles a level is made of. */
 export function drawLevelTile(fb: Framebuffer, theme: Theme, tile: number, x: number, y: number): void {
-  const column = CELL_THINGS[tile];
   if (tile === Tile.BlueStart || tile === Tile.RedStart) drawSprite(fb, theme, tile === Tile.BlueStart ? 0 : 1, Pose.Idle, x, y);
-  else if (column === undefined) fb.fill(x, y, SPRITE, SPRITE, BLACK);
-  else drawSprite(fb, theme, THINGS_ROW, column, x, y);
+  else if (!drawElement(fb, theme, tile, 0, false, x, y)) fb.fill(x, y, SPRITE, SPRITE, BLACK);
 }
 
 /** Draws the board: cells, escaping blots, moving objects, standing blots, then any explosions. */
@@ -80,10 +115,7 @@ export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows =
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < W; x++) {
       const c = x + y * W;
-      const v = sim.visual[c];
-      const column = CELL_THINGS[v];
-      if (column === undefined) fb.fill(x * SPRITE, y * SPRITE, SPRITE, SPRITE, BLACK);
-      else thing(column + (v === Tile.Bomb ? picture : 0), x * SPRITE, y * SPRITE);
+      if (!drawElement(fb, theme, sim.visual[c], picture, false, x * SPRITE, y * SPRITE)) fb.fill(x * SPRITE, y * SPRITE, SPRITE, SPRITE, BLACK);
       const g = sim.grid[c];
       if (g === Tile.BlueEscaping || g === Tile.RedEscaping) {
         const p = g === Tile.BlueEscaping ? 0 : 1;
@@ -98,8 +130,7 @@ export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows =
     const x = (m.x * SPRITE) / CELL;
     const y = (m.y * SPRITE) / CELL;
     if (m.player >= 0) drawSprite(fb, theme, m.player, (m.walking ? WALK[m.dir] : Pose.Idle) + picture, x, y);
-    else if (m.tile === Tile.Bomb) thing(Thing.Bomb + picture, x, y);
-    else thing(Thing.Boulder, x, y);
+    else drawElement(fb, theme, m.tile, picture, m.dir === Dir.Down, x, y);
   }
 
   sim.blots.forEach((blot, p) => {

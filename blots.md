@@ -20,15 +20,33 @@ There is no exit cell. A blot gets out by moving off the edge of the board from 
 
 ## 4. Elements
 
-| Element | Moves | Falls | Destroyed by explosions | Notes |
-|---|---|---|---|---|
-| Empty | — | — | — | Space to move through |
-| Earth | No | No | Yes | A blot digs it away by moving into it |
-| Brick | No | No | Yes | A wall that blots cannot dig |
-| Metal | No | No | No | A wall that nothing destroys |
-| Boulder | Pushed | Yes | Yes | Crushes a blot it falls on |
-| Bomb | Pushed | Yes | Yes, and it explodes | Explodes when it lands after a fall, or when a boulder lands on it |
-| Blue and red blots | By the players | No | Yes, and they die | |
+Besides empty space, each element has four properties:
+
+- **Explosive**: an explosion next to it sets it off.
+- **Explodable**: an explosion destroys it, whether its own or a neighbour's.
+- **Diggable**: a blot can move into it, digging it away.
+- **Falls**: it falls whenever the cell beneath it is empty.
+
+Two more follow from these. An element is **pushable** if it falls and cannot be dug, and it **explodes on impact**, when it lands or something lands on it, if it is explosive and cannot be dug.
+
+| Element | Explosive | Explodable | Diggable | Falls | Pushable | Explodes on impact |
+|---|---|---|---|---|---|---|
+| Metal | No | No | No | No | No | No |
+| Steel ball | No | No | No | Yes | Yes | No |
+| Clay | No | No | Yes | No | No | No |
+| Brick | No | Yes | No | No | No | No |
+| Boulder | No | Yes | No | Yes | Yes | No |
+| Earth | No | Yes | Yes | No | No | No |
+| Sand | No | Yes | Yes | Yes | No | No |
+| Square EMP | Yes | No | No | No | No | Yes |
+| Round EMP | Yes | No | No | Yes | Yes | Yes |
+| Dynamite | Yes | Yes | No | No | No | Yes |
+| Bomb | Yes | Yes | No | Yes | Yes | Yes |
+| Gunpowder | Yes | Yes | Yes | Yes | No | No |
+
+The original game has only metal, brick, boulders, earth and bombs; the rest are extra elements for new levels. Blots themselves are moved by the players, and die in an explosion.
+
+An EMP is explosive but not explodable: it goes off with the same blast as a bomb, but survives it, so it can go off again later. Gunpowder goes off only when an explosion next to it sets it off.
 
 Round things move; square things do not.
 
@@ -36,17 +54,19 @@ Round things move; square things do not.
 
 A blot moves one cell at a time, up, down, left or right. Each move slides smoothly from one cell to the next, taking 8 frames. Holding a direction key keeps moving, one cell after another. A blot shows a short walking animation in the direction it moves, and a standing animation when it is still, changing picture every 2 frames.
 
-A blot can move into an empty cell, or into earth, which it digs away. It cannot move into brick, metal or the other blot.
+A blot can move into an empty cell, or into anything diggable, such as earth, which it digs away. It cannot move into anything else, such as brick, metal or the other blot.
 
-A blot can push a boulder or bomb into an empty cell beyond it. It cannot push two in a row. Pushing works sideways, and also upwards: a blot under a boulder can lift it into an empty cell above. It cannot lift a stack of two.
+A blot can push anything pushable, such as a boulder or bomb, into an empty cell beyond it. It cannot push two in a row. Pushing works sideways, and also upwards: a blot under a boulder can lift it into an empty cell above. It cannot lift a stack of two.
 
 ## 6. Gravity
 
-A boulder or bomb falls when the cell beneath it is empty, at a steady speed, the same as a blot moves. It does not roll off other things, and once it is falling it cannot be caught.
+Anything that falls, such as a boulder or bomb, falls when the cell beneath it is empty, at a steady speed, the same as a blot moves. It does not roll off other things, and once it is falling it cannot be caught.
 
 A blot can hold up a boulder or bomb by standing under it. If the blot walks away, the object falls into the cell the blot has left.
 
 A falling boulder crushes a blot it lands on, unless the cell beneath the blot is empty, in which case the boulder pushes the blot down with it. A falling boulder sets off a bomb it lands on. A falling bomb explodes when it lands, whatever it lands on.
+
+In general, anything that explodes on impact goes off when it lands, whatever it lands on; a round EMP survives this, and goes off each time it lands. Anything else that falls, including sand and gunpowder, lands as a boulder does: it sets off anything beneath it that explodes on impact, and otherwise crushes a blot beneath it or pushes it down.
 
 ## 7. Working together
 
@@ -64,7 +84,9 @@ Neither move works alone. If Red steps away without Blue pushing, the boulder fa
 
 ## 8. Explosions
 
-An explosion destroys everything in the 3 × 3 cells around the bomb, except metal. It sets off any other bomb in that area, so bombs can explode in a chain. It also destroys anything moving through the area, and kills any blot there, including one in the middle of a move.
+An explosion destroys everything explodable in the 3 × 3 cells around the bomb, so in the original game everything except metal. It sets off anything explosive in that area, such as another bomb, so bombs can explode in a chain. It also destroys anything explodable moving through the area, sets off anything explosive moving through it, and kills any blot there, including one in the middle of a move. Anything moving that is not explodable keeps hold of both its cells (§7), so nothing else can move into its path.
+
+An EMP goes off at most once a frame, so two EMPs side by side set each other off once, not forever.
 
 While explosions are shown, the whole game freezes, timer included, for 4 frames for each bomb, plus 2 at the end of a chain, so a chain of bombs makes a dramatic pause. Each explosion is shown small for 2 frames and then large.
 
@@ -94,7 +116,7 @@ The engine runs the game one frame at a time, at 50 frames per second. It is det
 Each frame runs in the same order:
 
 1. Moving things move one step, and anything that reaches its cell stops there, landing if it was falling.
-2. Gravity starts any unsupported boulder or bomb falling.
+2. Gravity starts anything unsupported that falls, such as a boulder or bomb, falling.
 3. Each player's keys start a move, a push or a self-destruct, Blue first.
 4. The timer counts down.
 
@@ -139,9 +161,11 @@ The sprite sheet has 16 × 16 pictures, 16 across and 6 rows down:
 | 2 | Blue blot escaping, 16 steps |
 | 3 | Red blot escaping, 16 steps |
 | 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion, panel |
-| 5 | Extra elements for new levels, which the game does not have yet: steel ball, round EMP (two pictures), square EMP (two), clay, sand and falling sand, gunpowder (two) and falling gunpowder, dynamite (two) |
+| 5 | The extra elements (§4): steel ball, round EMP (two pictures), square EMP (two), clay, sand and falling sand, gunpowder (two) and falling gunpowder, dynamite (two) |
 
-A sheet can stop after row 4, the rows of the original game's pictures.
+A sheet can stop after row 4, the rows of the original game's pictures. The extra elements are then shown as their map characters (§14), in the theme's font.
+
+Animated elements alternate between their two pictures as a blot's animations do. Falling sand alternates between sand and falling sand, and falling gunpowder between gunpowder and falling gunpowder.
 
 Pictures are opaque, on black. The panel is the background for text, repeated across the screen; each of its rows must be a single colour, so that text can scroll across it.
 
@@ -163,6 +187,13 @@ Levels come in collections: a folder in `levels/` with a `levels.json` file, whi
 | `#` | Metal |
 | `o` | Boulder |
 | `*` | Bomb |
+| `@` | Steel ball |
+| `;` | Clay |
+| `,` | Sand |
+| `%` | Gunpowder |
+| `!` | Dynamite |
+| `E` | Square EMP |
+| `e` | Round EMP |
 | `B` | Blue blot |
 | `R` | Red blot |
 
@@ -177,10 +208,10 @@ Each collection has its own high-score table.
 
 ## 15. The level editor
 
-The editor works on your own collection of levels, which the browser keeps. It starts with a new level: metal round the edge, earth inside, and the two blots side by side in the middle. It shows one level at a time, with the eight characters of a map below it to draw with. It opens on the last of your levels, and levels are added after the one being edited, so they go at the end unless you have moved to another level, whether they are new, copied, from a file, or from a link (§16). Each of your levels has a key, made up of random letters when the level is added, unless it brings a key that none of your other levels has.
+The editor works on your own collection of levels, which the browser keeps. It starts with a new level: metal round the edge, earth inside, and the two blots side by side in the middle. It shows one level at a time, with eight things to draw with below it: empty space, the original game's elements and the blots, or, on a second page, empty space and the extra elements, each in the place of the original element it is most like. It opens on the last of your levels, and levels are added after the one being edited, so they go at the end unless you have moved to another level, whether they are new, copied, from a file, or from a link (§16). Each of your levels has a key, made up of random letters when the level is added, unless it brings a key that none of your other levels has.
 
 - Clicking or dragging on the board draws the chosen element, and the right button draws empty space. Drawing a blot moves it, since each blot starts in one place.
-- 1 to 8, or clicking below the board, chooses what to draw.
+- 1 to 8, or clicking below the board, chooses what to draw, and Tab changes page.
 - Left and Right go to the previous or next level, and with Shift they move the level earlier or later in the collection.
 - N adds a new level after this one, D adds a copy of it with a new key, and X removes it.
 - R renames the level, L sets its time limit, and K changes its key. Names are up to 30 characters, in the font's printable ASCII.

@@ -32,7 +32,7 @@ Each level has a key, shown before the level starts. While you play, the address
 
 ## Making levels
 
-Press E on the title screen to open the level editor. Draw with the mouse, choosing what to draw from the row below the board, and press H in the editor for its keys. Your levels are kept by your browser; add `?levels=local` to the address to play them as a game.
+Press E on the title screen to open the level editor. Draw with the mouse, choosing what to draw from the row below the board, and Tab for a second row of extra elements: steel balls, clay, sand, gunpowder, dynamite and EMPs. Press H in the editor for its keys. Your levels are kept by your browser; add `?levels=local` to the address to play them as a game.
 
 Press S to share a link to the level you are editing, which opens it for your friend to try or add to their own levels. Press E to save all your levels as a `levels.json` file, and I to add the levels from one.
 
