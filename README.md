@@ -64,7 +64,7 @@ npm run preview
 | [`src/web/`](src/web/) | The web page: the screens, the level editor, drawing, themes, the keyboard and high scores |
 | [`themes/`](themes/) | The graphics, one folder for each theme |
 | [`levels/`](levels/) | The levels, one folder for each collection |
-| [`tools/`](tools/) | Tools that draw the cats theme and export the original game's files |
+| [`tools/`](tools/) | Tools that draw the cats and extended themes and export the original game's files |
 | [`test/`](test/) | Tests |
 | [`screenshots/`](screenshots/) | Pictures for this README |
 | [`blots.md`](blots.md) | The design and specification |
@@ -85,6 +85,7 @@ The graphics and the levels are not code, and are licensed separately, as descri
 |---|---|---|
 | [`themes/original/`](themes/original/) | Martin Bright | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | [`themes/cats/`](themes/cats/) | Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| [`themes/extended/`](themes/extended/) | Martin Bright and Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | [`levels/original/`](levels/original/) | The Blots contributors | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | [`levels/sample/`](levels/sample/) | Gareth Sylvester-Bradley | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 

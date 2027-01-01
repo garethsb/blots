@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/engine",
     "test": "vitest run",
     "draw-cats": "node tools/draw-cats.ts",
+    "draw-extended": "node tools/draw-extended.ts",
     "export-original": "node tools/export-original.ts"
   },
   "devDependencies": {

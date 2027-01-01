@@ -1,6 +1,6 @@
 import { ANIMATION_PICTURES, ESCAPE_STEPS } from "../src/engine/rules.ts";
 import { newImage, type Image } from "../src/web/image.ts";
-import { ESCAPE_ROW, Pose, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
+import { ESCAPE_ROW, ORIGINAL_SHEET_ROWS, Pose, SHEET_COLUMNS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
 import { draw, Picture, rgb, shaded, sphereLight, type View } from "./picture.ts";
 
 /** The cats theme: brown tabbies in blue and red collars, balls of yarn, mice, cardboard boxes and radiators. */
@@ -325,9 +325,9 @@ export function shelf(): Picture {
   return p;
 }
 
-/** The whole sprite sheet, laid out as in `src/web/sheet.ts`. */
+/** The sprite sheet's rows for the original game's pictures, laid out as in `src/web/sheet.ts`. */
 export function catsSheet(): Image {
-  const sheet = newImage(SHEET_COLUMNS * SPRITE, SHEET_ROWS * SPRITE);
+  const sheet = newImage(SHEET_COLUMNS * SPRITE, ORIGINAL_SHEET_ROWS * SPRITE);
   const put = (row: number, column: number, picture: Picture) => {
     const [x0, y0] = spriteAt(row, column);
     for (let y = 0; y < SPRITE; y++) sheet.pixels.set(picture.px.subarray(y * 16, y * 16 + 16), (y0 + y) * sheet.width + x0);

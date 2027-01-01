@@ -130,7 +130,7 @@ The game's look comes from a theme: a folder in `themes/` with a `theme.json`, w
 
 A theme can name another theme that it `extends`, and takes any of these files that it does not have from that theme.
 
-The sprite sheet has 16 × 16 pictures, 16 across and 5 rows down:
+The sprite sheet has 16 × 16 pictures, 16 across and 6 rows down:
 
 | Row | Pictures |
 |---|---|
@@ -139,13 +139,17 @@ The sprite sheet has 16 × 16 pictures, 16 across and 5 rows down:
 | 2 | Blue blot escaping, 16 steps |
 | 3 | Red blot escaping, 16 steps |
 | 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion, panel |
+| 5 | Extra elements for new levels, which the game does not have yet: steel ball, round EMP (two pictures), square EMP (two), clay, sand and falling sand, gunpowder (two) and falling gunpowder, dynamite (two) |
+
+A sheet can stop after row 4, the rows of the original game's pictures.
 
 Pictures are opaque, on black. The panel is the background for text, repeated across the screen; each of its rows must be a single colour, so that text can scroll across it.
 
-There are two themes:
+There are three themes:
 
 - **Original**, the default: the original game's graphics, by Martin Bright.
 - **Cats**: brown tabby cats in blue and red collars, who leave through a cat flap. The boulders are balls of yarn, the bombs are mice, earth is carpet, brick is cardboard boxes, metal is radiators, explosions are puffs of fur, and text sits on a wooden shelf. It takes its font, congratulations picture and scroll text from the original theme.
+- **Extended**: the original graphics, with pictures in the same style for the extra elements. The boulder is brown, like the brick and earth, so that it can be told apart from the steel ball. Round things fall, square things do not, and dotted things can be dug. Sand and gunpowder are looser dots than earth and clay, and shift a pixel from side to side as they fall. It takes everything else from the original theme.
 
 ## 14. Levels
 
@@ -193,7 +197,7 @@ Every change is saved as it is made. A level can be saved while it cannot yet be
 
 The page's address chooses the theme and the levels, and can start at a level:
 
-- `?theme=cats` uses the cats theme instead of the original.
+- `?theme=cats` uses the cats theme instead of the original, and `?theme=extended` the extended theme.
 - `?levels=sample` plays the sample collection instead of the original, and `?levels=local` plays your levels from the editor.
 - `#key=PREENING` starts a game at the level with that key. While a game is being played, the address shows the current level's key, so it can be shared, as in "try this one!"
 - `#level=…` offers a single level, shared from the editor, to try and to add to your levels. If one of your levels already has the same name, time limit and map, it offers to edit that one instead.

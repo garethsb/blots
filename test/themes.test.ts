@@ -5,16 +5,22 @@ import { NO_INPUT, parseCollection, Simulation } from "../src/engine";
 import { drawBoard, drawStatusBar, drawText, SCREEN_H, SCREEN_W } from "../src/web/draw";
 import { Framebuffer } from "../src/web/framebuffer";
 import { isTransparent } from "../src/web/image";
-import { SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
+import { ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
 import type { Theme } from "../src/web/theme";
 import { catsSheet } from "../tools/cats";
-import { encodePng } from "../tools/png";
+import { extendedSheet } from "../tools/extended";
+import { decodePng, encodePng } from "../tools/png";
 import { readTheme } from "./helpers";
 
 /** Set BLOTS_SNAPSHOTS to a folder to save pictures of the themes. */
 const SNAPSHOTS = process.env.BLOTS_SNAPSHOTS;
 
 const original = parseCollection(JSON.parse(readFileSync("levels/original/levels.json", "utf8")));
+
+function sprite(theme: Theme, row: number, column: number): number[] {
+  const [px, py] = spriteAt(row, column);
+  return Array.from({ length: SPRITE }, (_, y) => Array.from(theme.sprites.pixels.subarray((py + y) * theme.sprites.width + px, (py + y) * theme.sprites.width + px + SPRITE))).flat();
+}
 
 function panelRows(theme: Theme): number[][] {
   const [px, py] = spriteAt(THINGS_ROW, Thing.Panel);
@@ -38,13 +44,32 @@ describe("the themes", () => {
     expect(cats.scrolltext).toBe(base.scrolltext);
   });
 
-  it.each(["original", "cats"])("has a panel in the %s theme whose rows are each one colour", async (folder) => {
+  it("lets a sprite sheet leave out the extra elements", async () => {
+    const [original, cats, extended] = await Promise.all([readTheme("original"), readTheme("cats"), readTheme("extended")]);
+    expect([original, cats, extended].map((theme) => theme.sprites.height)).toEqual([ORIGINAL_SHEET_ROWS * SPRITE, ORIGINAL_SHEET_ROWS * SPRITE, SHEET_ROWS * SPRITE]);
+  });
+
+  it("draws the extended theme with tools/draw-extended.ts, changing only the boulder from the original", async () => {
+    const [extended, original] = await Promise.all([readTheme("extended"), readTheme("original")]);
+    expect(extended.name).toBe("Extended");
+    expect(Array.from(extended.sprites.pixels)).toEqual(Array.from(extendedSheet(decodePng(readFileSync("themes/original/sprites.png"))).pixels));
+    for (let row = 0; row < ORIGINAL_SHEET_ROWS; row++) {
+      for (let column = 0; column < SHEET_COLUMNS; column++) {
+        const picture = expect(sprite(extended, row, column));
+        if (row === THINGS_ROW && column === Thing.Boulder) picture.not.toEqual(sprite(original, row, column));
+        else picture.toEqual(sprite(original, row, column));
+      }
+    }
+    expect(extended.font).toEqual(original.font);
+  });
+
+  it.each(["original", "cats", "extended"])("has a panel in the %s theme whose rows are each one colour", async (folder) => {
     for (const row of panelRows(await readTheme(folder))) expect(new Set(row).size).toBe(1);
   });
 
   it.skipIf(!SNAPSHOTS)("draws each theme's sprite sheet and level 1", async () => {
     mkdirSync(SNAPSHOTS!, { recursive: true });
-    for (const folder of ["original", "cats"]) {
+    for (const folder of ["original", "cats", "extended"]) {
       const theme = await readTheme(folder);
       writeFileSync(join(SNAPSHOTS!, `${folder}-sheet.png`), encodePng(theme.sprites, 5));
       const level = original.levels[0];
