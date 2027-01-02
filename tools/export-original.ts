@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANIMATION_PICTURES, ESCAPE_STEPS, H, type LevelJson, levelToJson, Tile, W } from "../src/engine/index.ts";
-import { type Image, newImage, rgba } from "../src/web/image.ts";
+import { type Image, newImage, rgba, TRANSPARENT } from "../src/web/image.ts";
 import { ESCAPE_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, ORIGINAL_SHEET_ROWS, Pose, SHEET_COLUMNS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
 import { encodePng } from "./png.ts";
 
@@ -29,8 +29,6 @@ const PALETTE = Array.from({ length: 256 }, (_, c) => {
   const b = (((c >> 7) & 1) << 3) | (((c >> 3) & 1) << 2) | tint;
   return rgba(r * 17, g * 17, b * 17);
 });
-
-const TRANSPARENT = rgba(0, 0, 0, 0);
 
 /** Copies a block of palette-indexed pixels into an image. */
 function paste(image: Image, bytes: Uint8Array, w: number, h: number, x0: number, y0: number, colour = (c: number, _y: number) => PALETTE[c]): void {
@@ -49,7 +47,7 @@ for (let player = 0; player < 2; player++) {
   for (const pose of Object.values(Pose)) for (let f = 0; f < ANIMATION_PICTURES; f++) put(player, pose + f, player * 16 + pose + f);
   for (let step = 0; step < ESCAPE_STEPS; step++) put(ESCAPE_ROW + player, step, 40 + player * 16 + step);
 }
-const things: Record<keyof typeof Thing, number> = {
+const things: Record<Exclude<keyof typeof Thing, "Empty">, number> = {
   Bomb: 32,
   Boulder: 34,
   Brick: 35,

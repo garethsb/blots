@@ -1,6 +1,7 @@
 /**
  * The layout of a theme's sprite sheet: pictures of `SPRITE` × `SPRITE` pixels, in a grid
- * `SHEET_COLUMNS` across and `SHEET_ROWS` down.
+ * `SHEET_COLUMNS` across and `SHEET_ROWS` down. Pictures are drawn over the board's background,
+ * and their transparent pixels let it, or whatever else is beneath, show through.
  *
  * - Rows 0 and 1: Blue's and Red's blot, `ANIMATION_PICTURES` pictures for each pose in `Pose`.
  * - Rows 2 and 3: Blue's and Red's escape, one picture for each step.
@@ -24,7 +25,8 @@ export const THINGS_ROW = 4;
 /**
  * The columns of the things in row 4. The bomb has `ANIMATION_PICTURES` pictures. The panel is
  * the background for text, repeated across the screen; each of its rows should be one colour,
- * so that text can scroll across it.
+ * so that text can scroll across it. Empty is the board's background, repeated under everything
+ * on it, in line with the cells, on black.
  */
 export const Thing = {
   Bomb: 0,
@@ -35,6 +37,7 @@ export const Thing = {
   ExplosionSmall: P + 4,
   ExplosionLarge: P + 5,
   Panel: P + 6,
+  Empty: P + 7,
 } as const;
 
 export const EXTRA_ROW = 5;

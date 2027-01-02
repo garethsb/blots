@@ -160,20 +160,20 @@ The sprite sheet has 16 × 16 pictures, 16 across and 6 rows down:
 | 1 | Red blot, the same |
 | 2 | Blue blot escaping, 16 steps |
 | 3 | Red blot escaping, 16 steps |
-| 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion, panel |
+| 4 | Bomb (two pictures), boulder, brick, metal, earth, small explosion, large explosion, panel, empty |
 | 5 | The extra elements (§4): steel ball, round EMP (two pictures), square EMP (two), clay, sand and falling sand, gunpowder (two) and falling gunpowder, dynamite (two) |
 
 A sheet can stop after row 4, the rows of the original game's pictures. The extra elements are then shown as their map characters (§14), in the theme's font.
 
 Animated elements alternate between their two pictures as a blot's animations do. Falling sand alternates between sand and falling sand, and falling gunpowder between gunpowder and falling gunpowder.
 
-Pictures are opaque, on black. The panel is the background for text, repeated across the screen; each of its rows must be a single colour, so that text can scroll across it.
+The empty picture is the board's background, repeated under everything on it, in line with the cells, on black. The other pictures are drawn over what is beneath them, which shows through their transparent pixels: the background, or an element under an explosion. A moving object's square is drawn back to the background first, so what it is leaving or entering does not show through it. The panel is the background for text, repeated across the screen; each of its rows must be a single colour, so that text can scroll across it.
 
 There are three themes:
 
-- **Original**, the default: the original game's graphics, by Martin Bright.
+- **Original**, the default: the original game's graphics, by Martin Bright, as they were: opaque, on black.
 - **Cats**: brown tabby cats in blue and red collars, who leave through a cat flap. The boulders are balls of yarn, the bombs are mice, earth is carpet, brick is cardboard boxes, metal is radiators, explosions are puffs of fur, and text sits on a wooden shelf. It takes its font, congratulations picture and scroll text from the original theme.
-- **Extended**: the original graphics, with pictures in the same style for the extra elements. The boulder is brown, like the brick and earth, so that it can be told apart from the steel ball. Round things fall, square things do not, and dotted things can be dug. Sand and gunpowder are looser dots than earth and clay, and shift a pixel from side to side as they fall. It takes everything else from the original theme.
+- **Extended**: the original graphics, with pictures in the same style for the extra elements. The boulder is brown, like the brick and earth, so that it can be told apart from the steel ball. Round things fall, square things do not, and dotted things can be dug. Sand and gunpowder are looser dots than earth and clay, and shift a pixel from side to side as they fall. Its pictures have transparent backgrounds, and a pixel of the escapes that the original leaves bright as the blot darkens darkens with it. It takes everything else from the original theme.
 
 ## 14. Levels
 

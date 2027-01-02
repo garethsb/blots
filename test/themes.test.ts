@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NO_INPUT, parseCollection, Simulation, Tile } from "../src/engine";
+import { CELL, EXPLOSION_SMALL_FRAMES, FRAMES_PER_MOVE, H, NO_INPUT, parseCollection, parseRow, Simulation, Tile, W } from "../src/engine";
 import { drawBoard, drawLevelTile, drawStatusBar, drawText, SCREEN_H, SCREEN_W } from "../src/web/draw";
 import { Framebuffer } from "../src/web/framebuffer";
-import { BLACK, isTransparent } from "../src/web/image";
-import { GLYPH_W, ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
+import { BLACK, isTransparent, rgba } from "../src/web/image";
+import { ESCAPE_ROW, Extra, EXTRA_ROW, GLYPH_W, ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet";
 import type { Theme } from "../src/web/theme";
 import { catsSheet } from "../tools/cats";
 import { extendedSheet } from "../tools/extended";
@@ -21,6 +21,20 @@ function sprite(theme: Theme, row: number, column: number): number[] {
   const [px, py] = spriteAt(row, column);
   return Array.from({ length: SPRITE }, (_, y) => Array.from(theme.sprites.pixels.subarray((py + y) * theme.sprites.width + px, (py + y) * theme.sprites.width + px + SPRITE))).flat();
 }
+
+/** A board from rows of map characters, placed at the top left; the rest is metal. */
+function board(rows: string[]): Simulation {
+  const grid = new Uint8Array(W * H).fill(Tile.Metal);
+  rows.forEach((row, y) => parseRow(row).forEach((tile, x) => (grid[x + y * W] = tile)));
+  return new Simulation({ grid, timeLimit: 999 });
+}
+
+/** The pixels drawn in a square of the screen whose top left is at (x, y). */
+function block(fb: Framebuffer, x: number, y: number): number[] {
+  return Array.from({ length: SPRITE }, (_, row) => Array.from(fb.pixels.subarray((y + row) * fb.width + x, (y + row) * fb.width + x + SPRITE))).flat();
+}
+
+const cell = (fb: Framebuffer, x: number, y: number) => block(fb, x * SPRITE, y * SPRITE);
 
 function panelRows(theme: Theme): number[][] {
   const [px, py] = spriteAt(THINGS_ROW, Thing.Panel);
@@ -64,18 +78,71 @@ describe("the themes", () => {
     );
   });
 
-  it("draws the extended theme with tools/draw-extended.ts, changing only the boulder from the original", async () => {
+  it("draws the extended theme with tools/draw-extended.ts, changing only backgrounds, the boulder and a pixel of some escapes from the original", async () => {
     const [extended, original] = await Promise.all([readTheme("extended"), readTheme("original")]);
     expect(extended.name).toBe("Extended");
     expect(Array.from(extended.sprites.pixels)).toEqual(Array.from(extendedSheet(decodePng(readFileSync("themes/original/sprites.png"))).pixels));
     for (let row = 0; row < ORIGINAL_SHEET_ROWS; row++) {
       for (let column = 0; column < SHEET_COLUMNS; column++) {
-        const picture = expect(sprite(extended, row, column));
-        if (row === THINGS_ROW && column === Thing.Boulder) picture.not.toEqual(sprite(original, row, column));
-        else picture.toEqual(sprite(original, row, column));
+        const before = sprite(original, row, column);
+        const after = sprite(extended, row, column);
+        after.forEach((p, i) => isTransparent(p) && expect(before[i]).toBe(BLACK));
+        const changed = after.filter((p, i) => !isTransparent(p) && p !== before[i]).length;
+        if (row === THINGS_ROW && column === Thing.Boulder) expect(changed).toBeGreaterThan(0);
+        else if (row >= ESCAPE_ROW && row <= ESCAPE_ROW + 1 && [6, 8, 10, 12].includes(column)) expect(changed).toBe(1);
+        else expect(changed).toBe(0);
       }
     }
     expect(extended.font).toEqual(original.font);
+  });
+
+  it("leaves no black round the edges of the extended theme's pictures", async () => {
+    const extended = await readTheme("extended");
+    for (let row = 0; row < SHEET_ROWS; row++) {
+      for (let column = 0; column < SHEET_COLUMNS; column++) {
+        const picture = sprite(extended, row, column);
+        for (let i = 0; i < SPRITE; i++) {
+          for (const [x, y] of [[i, 0], [i, SPRITE - 1], [0, i], [SPRITE - 1, i]]) expect(picture[y * SPRITE + x]).not.toBe(BLACK);
+        }
+      }
+    }
+  });
+
+  it("shows an EMP through its explosion", async () => {
+    const theme = await readTheme("extended");
+    const sim = board([":::", ":e:", ":.:", "###"]);
+    for (let i = 0; i <= FRAMES_PER_MOVE; i++) sim.step(NO_INPUT, NO_INPUT);
+    expect(sim.explosions).toEqual([expect.objectContaining({ x: 1, y: 2 })]);
+    const fb = new Framebuffer(SCREEN_W, SCREEN_H);
+    drawBoard(fb, theme, sim);
+    const emp = sprite(theme, EXTRA_ROW, Extra.RoundEmp + sim.picture);
+    const explosion = sprite(theme, THINGS_ROW, sim.freezeElapsed < EXPLOSION_SMALL_FRAMES ? Thing.ExplosionSmall : Thing.ExplosionLarge);
+    const expected = explosion.map((p, i) => (!isTransparent(p) ? p : !isTransparent(emp[i]) ? emp[i] : BLACK));
+    expect(cell(fb, 1, 2)).toEqual(expected);
+    expect(expected.filter((p, i) => p === emp[i] && p !== explosion[i]).length).toBeGreaterThan(0);
+  });
+
+  it("draws a theme's empty picture under everything on the board, in line with the cells", async () => {
+    const extended = await readTheme("extended");
+    const pixels = extended.sprites.pixels.slice();
+    const [ex, ey] = spriteAt(THINGS_ROW, Thing.Empty);
+    for (let y = 0; y < SPRITE; y++) for (let x = 0; x < SPRITE; x++) pixels[(ey + y) * extended.sprites.width + ex + x] = rgba(x * 16, y * 16, 128);
+    const theme = { ...extended, sprites: { ...extended.sprites, pixels } };
+    const empty = sprite(theme, THINGS_ROW, Thing.Empty);
+    const over = (picture: number[], under: number[]) => picture.map((p, i) => (isTransparent(p) ? under[i] : p));
+
+    const sim = board([":::", ":o:", ":.:", ":.:", ":::"]);
+    for (let i = 0; i < 1 + FRAMES_PER_MOVE / 2; i++) sim.step(NO_INPUT, NO_INPUT);
+    const boulder = sim.movers.find((m) => m?.tile === Tile.Boulder)!;
+    expect(boulder.y % CELL).not.toBe(0);
+    const fb = new Framebuffer(SCREEN_W, SCREEN_H);
+    drawBoard(fb, theme, sim);
+
+    expect(cell(fb, 1, 3)).toEqual(empty);
+    expect(cell(fb, 0, 0)).toEqual(over(sprite(theme, THINGS_ROW, Thing.Earth), empty));
+    const [bx, by] = [(boulder.x * SPRITE) / CELL, (boulder.y * SPRITE) / CELL];
+    const behind = Array.from({ length: SPRITE * SPRITE }, (_, i) => empty[((by + Math.floor(i / SPRITE)) % SPRITE) * SPRITE + ((bx + i) % SPRITE)]);
+    expect(block(fb, bx, by)).toEqual(over(sprite(theme, THINGS_ROW, Thing.Boulder), behind));
   });
 
   it.each(["original", "cats", "extended"])("has a panel in the %s theme whose rows are each one colour", async (folder) => {

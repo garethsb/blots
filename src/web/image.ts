@@ -7,6 +7,7 @@ export interface Image {
 
 /** Opaque black, in the platform's byte order. */
 export const BLACK = rgba(0, 0, 0);
+export const TRANSPARENT = rgba(0, 0, 0, 0);
 
 /** A colour as a pixel, in the platform's byte order. */
 export function rgba(r: number, g: number, b: number, a = 255): number {

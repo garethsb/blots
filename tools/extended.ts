@@ -1,10 +1,11 @@
 import { ANIMATION_PICTURES } from "../src/engine/rules.ts";
-import { BLACK, type Image, newImage, rgba } from "../src/web/image.ts";
-import { EXTRA_ROW, Extra, ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
+import { BLACK, type Image, newImage, rgba, TRANSPARENT } from "../src/web/image.ts";
+import { ESCAPE_ROW, EXTRA_ROW, Extra, ORIGINAL_SHEET_ROWS, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
+import { clearBackground, ORIGINAL_FIXES } from "./background.ts";
 
 /**
  * The extended theme: the original graphics with a brown boulder, and pictures in the same style for
- * the extra elements. Colours are written as in the Archimedes palette, one hex digit for each of
+ * the extra elements, all with transparent backgrounds. Colours are written as in the Archimedes palette, one hex digit for each of
  * red, green and blue.
  */
 
@@ -121,7 +122,7 @@ function dynamite(bomb: Tile): Tile {
     }
   }
   for (const [x, y] of FUSE) tile[y * SPRITE + x] = c("#aaa");
-  const wire = [BLACK, c("#aaa"), c("#800")];
+  const wire = [BLACK, TRANSPARENT, c("#aaa"), c("#800")];
   for (let y = 1; y <= 4; y++) {
     for (let x = 13; x < SPRITE; x++) if (!wire.includes(bomb[y * SPRITE + x])) tile[y * SPRITE + x] = bomb[y * SPRITE + x];
   }
@@ -136,6 +137,15 @@ export function extendedSheet(original: Image): Image {
     const [x0, y0] = spriteAt(row, column);
     for (let y = 0; y < SPRITE; y++) sheet.pixels.set(tile.subarray(y * SPRITE, (y + 1) * SPRITE), (y0 + y) * sheet.width + x0);
   };
+
+  // In the original's escapes, one pixel of the blot's forehead keeps its first colour as the rest darkens.
+  for (let row = ESCAPE_ROW; row <= ESCAPE_ROW + 1; row++) {
+    for (const step of [6, 8, 10, 12]) {
+      const [x0, y0] = spriteAt(row, step);
+      const at = (x: number, y: number) => (y0 + y) * sheet.width + x0 + x;
+      sheet.pixels[at(9, 4)] = sheet.pixels[at(8, 4)];
+    }
+  }
 
   const boulder = tileAt(original, THINGS_ROW, Thing.Boulder);
   const metal = tileAt(original, THINGS_ROW, Thing.Metal);
@@ -167,5 +177,5 @@ export function extendedSheet(original: Image): Image {
   put(EXTRA_ROW, Extra.GunpowderFalling, shiftRight(gunpowder[1]));
 
   for (let f = 0; f < ANIMATION_PICTURES; f++) put(EXTRA_ROW, Extra.Dynamite + f, dynamite(tileAt(original, THINGS_ROW, Thing.Bomb + f)));
-  return sheet;
+  return clearBackground(sheet, ORIGINAL_FIXES);
 }

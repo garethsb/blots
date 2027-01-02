@@ -1,13 +1,13 @@
-import { BLACK, rgba } from "../src/web/image.ts";
+import { rgba, TRANSPARENT } from "../src/web/image.ts";
 
-/** Helpers for drawing a theme's pictures, 16 × 16 pixels each, on black. */
+/** Helpers for drawing a theme's pictures, 16 × 16 pixels each; what is left unpainted is transparent. */
 
 export const rgb = (r: number, g: number, b: number): number => rgba(r, g, b);
 
 export type View = "front" | "side" | "back";
 
 export class Picture {
-  readonly px = new Uint32Array(16 * 16).fill(BLACK);
+  readonly px = new Uint32Array(16 * 16).fill(TRANSPARENT);
 
   set(x: number, y: number, c: number): void {
     x = Math.round(x);
@@ -16,7 +16,7 @@ export class Picture {
   }
 
   get(x: number, y: number): number {
-    return x >= 0 && x < 16 && y >= 0 && y < 16 ? this.px[x + y * 16] : BLACK;
+    return x >= 0 && x < 16 && y >= 0 && y < 16 ? this.px[x + y * 16] : TRANSPARENT;
   }
 
   /** Colours each pixel by `colour(x, y)`, unless it returns null. */
