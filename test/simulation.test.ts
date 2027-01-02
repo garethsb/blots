@@ -225,6 +225,115 @@ describe("crushing and explosions", () => {
   });
 });
 
+describe("the extra elements", () => {
+  it("drops sand, gunpowder and a steel ball as it drops a boulder", () => {
+    const sim = level([":::::", ":,%@:", ":...:", ":::::"]);
+    run(sim, F + 1);
+    expect([1, 2, 3].map((x) => at(sim, x, 2))).toEqual([Tile.Sand, Tile.Gunpowder, Tile.SteelBall]);
+    expect([1, 2, 3].map((x) => at(sim, x, 1))).toEqual([Tile.Empty, Tile.Empty, Tile.Empty]);
+    expect(sim.explosions).toEqual([]);
+  });
+
+  it("leaves clay, dynamite and a square EMP where they are", () => {
+    const sim = level([":::::", ":;!E:", ":...:", ":::::"]);
+    run(sim, 50);
+    expect([1, 2, 3].map((x) => at(sim, x, 1))).toEqual([Tile.Clay, Tile.Dynamite, Tile.SquareEmp]);
+  });
+
+  it("crushes a blot under falling sand", () => {
+    const sim = level([":::", ":,:", ":.:", ":B:", ":::"]);
+    run(sim, F + 1);
+    expect(sim.blots[0].state).toBe(BlotState.Dead);
+  });
+
+  it.each([
+    ["gunpowder landing on gunpowder", "%"],
+    ["a boulder landing on gunpowder", "o"],
+  ])("does not set off %s", (_, top) => {
+    const sim = level([":::", `:${top}:`, ":.:", ":%:", ":::"]);
+    run(sim, F + 1);
+    expect(sim.explosions).toEqual([]);
+    expect(at(sim, 1, 3)).toBe(Tile.Gunpowder);
+  });
+
+  it.each([
+    ["dynamite", "!", Tile.Empty],
+    ["a square EMP", "E", Tile.SquareEmp],
+  ])("sets off %s when something lands on it", (_, ch, after) => {
+    const sim = level([":::", ":o:", ":.:", `:${ch}:`, ":::"]);
+    run(sim, F + 1);
+    expect(sim.explosions[0]).toMatchObject({ x: 1, y: 3 });
+    expect(at(sim, 1, 3)).toBe(after);
+    expect(at(sim, 1, 2)).toBe(Tile.Empty);
+  });
+
+  it("sets off a round EMP when it lands, and it survives", () => {
+    const sim = level([":::", ":e:", ":.:", "###"]);
+    run(sim, F + 1);
+    expect(sim.explosions).toEqual([expect.objectContaining({ x: 1, y: 2 })]);
+    expect(at(sim, 1, 2)).toBe(Tile.RoundEmp);
+    expect([at(sim, 0, 2), at(sim, 2, 2), at(sim, 1, 3)]).toEqual([Tile.Empty, Tile.Empty, Tile.Metal]);
+  });
+
+  it.each([";", ",", "%"])("lets a blot dig %s", (ch) => {
+    const sim = level(["::::", `:B${ch}:`, "::::"]);
+    run(sim, F + 1, press("right"));
+    expect(sim.blots[0]).toMatchObject({ x: 2, y: 1 });
+  });
+
+  it.each(["!", "E"])("stops a blot at %s", (ch) => {
+    const sim = level(["::::", `:B${ch}.`, "::::"]);
+    run(sim, F + 1, press("right"));
+    expect(sim.blots[0]).toMatchObject({ x: 1, y: 1 });
+  });
+
+  it.each([
+    ["a steel ball", "@", Tile.SteelBall],
+    ["a round EMP", "e", Tile.RoundEmp],
+  ])("pushes %s sideways without setting it off", (_, ch, tile) => {
+    const sim = level([":::::", `:B${ch}.:`, ":::::"]);
+    run(sim, 30, press("right"));
+    expect(at(sim, 3, 1)).toBe(tile);
+    expect(sim.explosions).toEqual([]);
+  });
+
+  it("leaves metal, clay and a steel ball in a blast, and sets off gunpowder and dynamite in turn", () => {
+    const sim = level(["#####", "#;@%#", "#,B!#", "#:::#", "#####"]);
+    run(sim, 1, { ...NO_INPUT, suicide: true });
+    expect(sim.explosions.map(({ x, y }) => [x, y])).toEqual([
+      [2, 2],
+      [3, 1],
+      [3, 2],
+    ]);
+    expect([at(sim, 1, 1), at(sim, 2, 1), at(sim, 0, 0)]).toEqual([Tile.Clay, Tile.SteelBall, Tile.Metal]);
+    for (const [x, y] of [[1, 2], [3, 1], [3, 2], [1, 3], [2, 3], [3, 3]]) expect(at(sim, x, y)).toBe(Tile.Empty);
+  });
+
+  it("keeps the cells a falling steel ball holds through a blast, so that a blot cannot step into its path", () => {
+    const sim = level(["##@##", "#R.##", "##.B#"]);
+    run(sim, F + 2);
+    run(sim, 1, NO_INPUT, { ...NO_INPUT, suicide: true });
+    expect(sim.explosions).toEqual([expect.objectContaining({ x: 1, y: 1 })]);
+    expect(sim.movers.some((m) => m?.tile === Tile.SteelBall)).toBe(true);
+    run(sim, sim.freeze);
+    run(sim, 20, press("left"));
+    expect(at(sim, 2, 2)).toBe(Tile.SteelBall);
+    expect(sim.blots[0]).toMatchObject({ x: 3, y: 2, state: BlotState.Playing });
+  });
+
+  it("sets off each EMP once in a chain, and leaves it there", () => {
+    const sim = level(["#####", "#EE.#", "#.B.#", "#####"]);
+    run(sim, 1, { ...NO_INPUT, suicide: true });
+    expect(sim.explosions.map(({ x, y }) => [x, y])).toEqual([
+      [2, 2],
+      [1, 1],
+      [2, 1],
+    ]);
+    expect([at(sim, 1, 1), at(sim, 2, 1)]).toEqual([Tile.SquareEmp, Tile.SquareEmp]);
+    expect(sim.blots[0].state).toBe(BlotState.Dead);
+  });
+});
+
 describe("exits, timer and completion", () => {
   it("escapes from an edge cell and finishes after the escape animation", () => {
     const sim = level(["B::"]);

@@ -1,0 +1,5 @@
+{
+  "name": "Extended",
+  "extends": "original",
+  "sprites": "sprites.png"
+}

@@ -17,6 +17,14 @@ describe("level collections", () => {
     expect(parseLevel(levelToJson(level))).toEqual(level);
   });
 
+  it("reads and writes the extra elements", () => {
+    const json = levelToJson(sample.levels[0]);
+    const map = [json.map[0], "#@;,%!Ee:::::::::::#", ...json.map.slice(2)];
+    const level = parseLevel({ ...json, map });
+    expect(Array.from(level.grid.subarray(W + 1, W + 8))).toEqual([Tile.SteelBall, Tile.Clay, Tile.Sand, Tile.Gunpowder, Tile.Dynamite, Tile.SquareEmp, Tile.RoundEmp]);
+    expect(levelToJson(level).map).toEqual(map);
+  });
+
   it("explains what is wrong with a map", () => {
     const json = levelToJson(sample.levels[0]);
     expect(() => parseLevel({ ...json, map: json.map.slice(1) })).toThrow("15 rows");

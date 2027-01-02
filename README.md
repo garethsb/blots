@@ -32,7 +32,7 @@ Each level has a key, shown before the level starts. While you play, the address
 
 ## Making levels
 
-Press E on the title screen to open the level editor. Draw with the mouse, choosing what to draw from the row below the board, and press H in the editor for its keys. Your levels are kept by your browser; add `?levels=local` to the address to play them as a game.
+Press E on the title screen to open the level editor. Draw with the mouse, choosing what to draw from the row below the board, and Tab for a second row of extra elements: steel balls, clay, sand, gunpowder, dynamite and EMPs. Press H in the editor for its keys. Your levels are kept by your browser; add `?levels=local` to the address to play them as a game.
 
 Press S to share a link to the level you are editing, which opens it for your friend to try or add to their own levels. Press E to save all your levels as a `levels.json` file, and I to add the levels from one.
 
@@ -64,7 +64,7 @@ npm run preview
 | [`src/web/`](src/web/) | The web page: the screens, the level editor, drawing, themes, the keyboard and high scores |
 | [`themes/`](themes/) | The graphics, one folder for each theme |
 | [`levels/`](levels/) | The levels, one folder for each collection |
-| [`tools/`](tools/) | Tools that draw the cats theme and export the original game's files |
+| [`tools/`](tools/) | Tools that draw the cats and extended themes and export the original game's files |
 | [`test/`](test/) | Tests |
 | [`screenshots/`](screenshots/) | Pictures for this README |
 | [`blots.md`](blots.md) | The design and specification |
@@ -85,6 +85,7 @@ The graphics and the levels are not code, and are licensed separately, as descri
 |---|---|---|
 | [`themes/original/`](themes/original/) | Martin Bright | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | [`themes/cats/`](themes/cats/) | Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| [`themes/extended/`](themes/extended/) | Martin Bright and Gareth Sylvester-Bradley | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 | [`levels/original/`](levels/original/) | The Blots contributors | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | [`levels/sample/`](levels/sample/) | Gareth Sylvester-Bradley | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 

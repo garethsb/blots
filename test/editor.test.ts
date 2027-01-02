@@ -177,6 +177,28 @@ describe("the level editor", () => {
     expect(page.playedLocalLevels).toBe(true);
   });
 
+  it("draws the extra elements from a second page of the palette, which Tab shows", async () => {
+    const { app, storage, snap, tap, drag } = await start();
+    tap("KeyE");
+    const local = app.localLevels;
+    tap("Tab");
+    for (let i = 2; i <= 8; i++) {
+      tap(`Digit${i}`);
+      drag(3, i);
+    }
+    // The selection stays in the same place when the page changes, and clicking chooses from the page shown.
+    tap("Digit3");
+    tap("Tab");
+    drag(4, 2);
+    tap("Tab");
+    drag(15, 4);
+    drag(5, 2);
+    snap("editor-extra");
+    const map = JSON.parse(storage.getItem("blots.levels.local")!).levels[0].map;
+    expect(map.slice(3, 6)).toEqual(["#:;!E@e,%::::::::::#", "#:=::::::::::::::::#", "#:@::::::::::::::::#"]);
+    expect(local.level.grid[2 + 4 * W]).toBe(Tile.Brick);
+  });
+
   it("will not try or share a level without a blot", async () => {
     const { app, page, screen, tap, drag } = await start();
     tap("KeyE");

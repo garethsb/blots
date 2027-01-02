@@ -13,8 +13,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANIMATION_PICTURES, ESCAPE_STEPS, H, type LevelJson, levelToJson, Tile, W } from "../src/engine/index.ts";
-import { type Image, newImage, rgba } from "../src/web/image.ts";
-import { ESCAPE_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, Pose, SHEET_COLUMNS, SHEET_ROWS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
+import { type Image, newImage, rgba, TRANSPARENT } from "../src/web/image.ts";
+import { ESCAPE_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, ORIGINAL_SHEET_ROWS, Pose, SHEET_COLUMNS, SPRITE, spriteAt, Thing, THINGS_ROW } from "../src/web/sheet.ts";
 import { encodePng } from "./png.ts";
 
 const source = process.argv[2] ?? "original/archimedes/!Blots";
@@ -30,8 +30,6 @@ const PALETTE = Array.from({ length: 256 }, (_, c) => {
   return rgba(r * 17, g * 17, b * 17);
 });
 
-const TRANSPARENT = rgba(0, 0, 0, 0);
-
 /** Copies a block of palette-indexed pixels into an image. */
 function paste(image: Image, bytes: Uint8Array, w: number, h: number, x0: number, y0: number, colour = (c: number, _y: number) => PALETTE[c]): void {
   for (let y = 0; y < h; y++) {
@@ -43,13 +41,13 @@ const data1 = read("Data1");
 const sprite = (n: number) => data1.subarray(n * 256, (n + 1) * 256);
 const PANEL = 72;
 
-const sheet = newImage(SHEET_COLUMNS * SPRITE, SHEET_ROWS * SPRITE);
+const sheet = newImage(SHEET_COLUMNS * SPRITE, ORIGINAL_SHEET_ROWS * SPRITE);
 const put = (row: number, column: number, n: number) => paste(sheet, sprite(n), SPRITE, SPRITE, ...spriteAt(row, column));
 for (let player = 0; player < 2; player++) {
   for (const pose of Object.values(Pose)) for (let f = 0; f < ANIMATION_PICTURES; f++) put(player, pose + f, player * 16 + pose + f);
   for (let step = 0; step < ESCAPE_STEPS; step++) put(ESCAPE_ROW + player, step, 40 + player * 16 + step);
 }
-const things: Record<keyof typeof Thing, number> = {
+const things: Record<Exclude<keyof typeof Thing, "Empty">, number> = {
   Bomb: 32,
   Boulder: 34,
   Brick: 35,

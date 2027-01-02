@@ -24,14 +24,23 @@ export class Framebuffer {
 
   /** Copies the w × h block of `src` at (sx, sy) to (x, y). With `over`, transparent pixels are skipped. */
   blit(src: Image, sx: number, sy: number, w: number, h: number, x: number, y: number, over = false): void {
-    for (let row = 0; row < h; row++) {
-      const ty = y + row;
-      if (ty < 0 || ty >= this.height) continue;
-      for (let col = 0; col < w; col++) {
-        const tx = x + col;
-        if (tx < 0 || tx >= this.width) continue;
-        const pixel = src.pixels[(sy + row) * src.width + sx + col];
-        if (!over || !isTransparent(pixel)) this.pixels[ty * this.width + tx] = pixel;
+    const left = Math.max(0, -x);
+    const right = Math.min(w, this.width - x);
+    const top = Math.max(0, -y);
+    const bottom = Math.min(h, this.height - y);
+    if (left >= right) return;
+    const from = src.pixels;
+    const to = this.pixels;
+    for (let row = top; row < bottom; row++) {
+      const s = (sy + row) * src.width + sx;
+      const t = (y + row) * this.width + x;
+      if (!over) {
+        to.set(from.subarray(s + left, s + right), t + left);
+        continue;
+      }
+      for (let col = left; col < right; col++) {
+        const pixel = from[s + col];
+        if (!isTransparent(pixel)) to[t + col] = pixel;
       }
     }
   }

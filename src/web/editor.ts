@@ -1,4 +1,4 @@
-import { H, type Level, levelProblem, levelToLink, MAX_TIME_LIMIT, Simulation, stepLevel, W } from "../engine";
+import { H, type Level, levelProblem, levelToLink, MAX_TIME_LIMIT, Simulation, stepLevel, Tile, W } from "../engine";
 import type { App } from "./app";
 import { drawBoard, drawCentred, drawLevel, drawLevelTile, drawPanelRow, drawStatusBar, drawText, pad, SCREEN_W } from "./draw";
 import type { Framebuffer } from "./framebuffer";
@@ -15,6 +15,7 @@ const HELP = [
   "Level editor",
   "Click to draw, right-click to clear",
   "1-8 or click below: what to draw",
+  "Tab more things to draw",
   "Left, Right: previous or next level",
   "Shift+Left, Right: move this level",
   "N new   D duplicate   X delete",
@@ -29,6 +30,8 @@ const HELP = [
 
 /** The level editor: your levels, one at a time, with what to draw with below. */
 export class EditorScreen implements Screen {
+  /** The palette page shown, and what is selected on it. */
+  private page = 0;
   private selected = 1;
   private hover = -1;
   /** The tile being drawn while a button is held, or null. */
@@ -48,9 +51,10 @@ export class EditorScreen implements Screen {
     drawLevel(fb, theme, level.grid);
     if (this.hover >= 0) outline(fb, (this.hover % W) * SPRITE, Math.floor(this.hover / W) * SPRITE);
     drawPanelRow(fb, theme, STATUS_Y);
-    PALETTE.forEach((tile, i) => drawLevelTile(fb, theme, tile, i * SPRITE, STATUS_Y));
+    const palette = PALETTE[this.page];
+    palette.forEach((tile, i) => drawLevelTile(fb, theme, tile, i * SPRITE, STATUS_Y));
     outline(fb, this.selected * SPRITE, STATUS_Y);
-    drawText(fb, theme, `${index + 1}/${levels.length} Time ${level.timeLimit}`, PALETTE.length * SPRITE + 8, STATUS_Y);
+    drawText(fb, theme, `${index + 1}/${levels.length} Time ${level.timeLimit}`, palette.length * SPRITE + 8, STATUS_Y);
     drawText(fb, theme, "H help", SCREEN_W - 6 * GLYPH_W, STATUS_Y);
   }
 
@@ -65,13 +69,13 @@ export class EditorScreen implements Screen {
     }
     if (e.type === "down" && !onBoard) {
       const i = Math.floor(e.x / SPRITE);
-      if (e.y >= STATUS_Y && i < PALETTE.length) this.selected = i;
+      if (e.y >= STATUS_Y && i < PALETTE[this.page].length) this.selected = i;
       return;
     }
     if (cell < 0 || !e.buttons) return;
     if (e.type === "down" || this.drawing === null) {
       this.local.beginChange();
-      this.drawing = e.buttons & 2 ? PALETTE[0] : PALETTE[this.selected];
+      this.drawing = e.buttons & 2 ? Tile.Empty : PALETTE[this.page][this.selected];
     }
     this.local.paint(cell % W, Math.floor(cell / W), this.drawing);
   }
@@ -79,11 +83,15 @@ export class EditorScreen implements Screen {
   press(e: KeyboardEvent): void {
     const { app, local } = this;
     const digit = /^Digit([1-9])$/.exec(e.code);
-    if (digit && Number(digit[1]) <= PALETTE.length) {
+    if (digit && Number(digit[1]) <= PALETTE[this.page].length) {
       this.selected = Number(digit[1]) - 1;
       return;
     }
     switch (e.code) {
+      case "Tab":
+        this.page = (this.page + 1) % PALETTE.length;
+        this.selected = Math.min(this.selected, PALETTE[this.page].length - 1);
+        break;
       case "Escape":
         app.toTitle();
         break;

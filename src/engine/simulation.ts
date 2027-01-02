@@ -12,7 +12,7 @@ import {
   MOVE_SPEED,
   W,
 } from "./rules.ts";
-import { falls, Tile } from "./tiles.ts";
+import { diggable, explodable, explodesOnImpact, explosive, falls, isVacating, occupiedBy, pushable, Tile, vacatingBy } from "./tiles.ts";
 
 export const Dir = { Left: 0, Right: 1, Up: 2, Down: 3 } as const;
 export type Dir = (typeof Dir)[keyof typeof Dir];
@@ -22,7 +22,7 @@ export type BlotState = (typeof BlotState)[keyof typeof BlotState];
 
 /** An object moving between cells, in positions (`CELL` to a cell). */
 export interface Mover {
-  /** What the object becomes when it stops: a bomb, a boulder, or `Occupied` for a blot. */
+  /** What the object becomes when it stops: an element that falls, or `Occupied` for a blot. */
   tile: number;
   /** 0 for Blue, 1 for Red, or -1 if this is not a blot. */
   player: number;
@@ -111,6 +111,8 @@ export class Simulation {
 
   private secondCounter = 1;
   private clock = 0;
+  /** The cells of EMPs set off this frame, since each goes off at most once in a chain of explosions. */
+  private readonly empsFired = new Set<number>();
 
   /** With `blots: false`, the blots' start cells are left as they are and neither blot plays. */
   constructor(level: LevelStart, options: { blots?: boolean } = {}) {
@@ -202,6 +204,7 @@ export class Simulation {
     }
     this.clock = 0;
     this.explosions = [];
+    this.empsFired.clear();
 
     this.updateMovers();
     this.applyGravity();
@@ -231,41 +234,43 @@ export class Simulation {
     for (let i = MAX_MOVERS - 1; i >= 0; i--) {
       const m = this.movers[i];
       if (!m) continue;
+      const occupied = occupiedBy(m.tile);
+      const vacating = vacatingBy(m.tile);
       switch (m.dir) {
         case Dir.Left:
-          if (m.x % CELL === 0) this.set(cellAt(m.x, m.y) - 1, Tile.Occupied);
+          if (m.x % CELL === 0) this.set(cellAt(m.x, m.y) - 1, occupied);
           m.x -= MOVE_SPEED;
           if (m.x % CELL === 0) {
             const c = cellAt(m.x, m.y);
-            this.set(c, Tile.Occupied);
+            this.set(c, occupied);
             this.vacate(c + 1);
           }
           break;
         case Dir.Right:
-          if (m.x % CELL === 0) this.set(cellAt(m.x, m.y) + 1, Tile.Occupied);
+          if (m.x % CELL === 0) this.set(cellAt(m.x, m.y) + 1, occupied);
           m.x += MOVE_SPEED;
           if (m.x % CELL === 0) {
             const c = cellAt(m.x, m.y);
-            this.set(c, Tile.Occupied);
+            this.set(c, occupied);
             this.vacate(c - 1);
           }
           break;
         case Dir.Up:
-          if (m.y % CELL === 0) this.set(cellAt(m.x, m.y) - W, Tile.Vacating);
+          if (m.y % CELL === 0) this.set(cellAt(m.x, m.y) - W, vacating);
           m.y -= MOVE_SPEED;
           if (m.y % CELL === 0) {
             const c = cellAt(m.x, m.y);
-            this.set(c, Tile.Occupied);
+            this.set(c, occupied);
             this.vacate(c + W);
           }
           break;
         case Dir.Down:
-          if (m.y % CELL === 0) this.set(cellAt(m.x, m.y) + W, Tile.Occupied);
+          if (m.y % CELL === 0) this.set(cellAt(m.x, m.y) + W, occupied);
           m.y += MOVE_SPEED;
           if (m.y % CELL === 0) {
             const c = cellAt(m.x, m.y);
             this.vacate(c - W);
-            this.set(c, Tile.Vacating);
+            this.set(c, vacating);
           }
           break;
       }
@@ -290,20 +295,21 @@ export class Simulation {
     this.movers[slot] = null;
     if (m.dir !== Dir.Down) return;
 
-    if (m.tile === Tile.Boulder) {
-      this.boulderLanded(cx, cy);
-    } else if (m.tile === Tile.Bomb) {
+    if (explodesOnImpact(m.tile)) {
       if (cy >= BOTTOM) {
         this.explode(cx, cy);
       } else {
         const below = this.grid[c + W];
-        if (below !== Tile.Empty && below !== Tile.Vacating) this.explode(cx, cy);
+        if (below !== Tile.Empty && !isVacating(below)) this.explode(cx, cy);
       }
+    } else if (falls(m.tile)) {
+      this.landed(cx, cy, m.tile);
     }
   }
 
-  private boulderLanded(cx: number, cy: number): void {
-    if (cy < BOTTOM && this.grid[cx + (cy + 1) * W] === Tile.Bomb) {
+  /** Something that falls, and does not go off when it lands, lands as a boulder does. */
+  private landed(cx: number, cy: number, tile: number): void {
+    if (cy < BOTTOM && explodesOnImpact(this.grid[cx + (cy + 1) * W])) {
       this.explode(cx, cy + 1);
       return;
     }
@@ -317,13 +323,13 @@ export class Simulation {
       }
       if (blot.y !== cy + 1 || blot.state !== BlotState.Playing) continue;
       if (blot.y < BOTTOM && this.grid[cx + (blot.y + 1) * W] === Tile.Empty) {
-        // The boulder drives the blot down into the empty cell beneath it.
-        this.createMover(object(Tile.Boulder), cx * CELL, cy * CELL, cx * CELL, (cy + 1) * CELL, Dir.Down);
+        // It drives the blot down into the empty cell beneath it.
+        this.createMover(object(tile), cx * CELL, cy * CELL, cx * CELL, (cy + 1) * CELL, Dir.Down);
         this.createMover(blotMover(p, false), cx * CELL, blot.y * CELL, cx * CELL, (blot.y + 1) * CELL, Dir.Down);
         blot.y++;
       } else {
         blot.state = BlotState.Dead;
-        this.createMover(object(Tile.Boulder), cx * CELL, cy * CELL, cx * CELL, (cy + 1) * CELL, Dir.Down);
+        this.createMover(object(tile), cx * CELL, cy * CELL, cx * CELL, (cy + 1) * CELL, Dir.Down);
         return;
       }
     }
@@ -337,7 +343,7 @@ export class Simulation {
         const v = g[c];
         if (falls(v)) {
           if (y === BOTTOM || g[c + W] !== Tile.Empty) continue;
-          this.createMover(object(v === Tile.Bomb ? Tile.Bomb : Tile.Boulder), x * CELL, y * CELL, x * CELL, (y + 1) * CELL, Dir.Down);
+          this.createMover(object(v), x * CELL, y * CELL, x * CELL, (y + 1) * CELL, Dir.Down);
         } else if (v === Tile.BlueEscaping || v === Tile.RedEscaping) {
           if (this.frame % ESCAPE_STEP_FRAMES !== 0) continue;
           const p = v === Tile.BlueEscaping ? 0 : 1;
@@ -386,12 +392,12 @@ export class Simulation {
       const nx = blot.x + dx;
       const ny = blot.y + dy;
       const target = this.grid[nx + ny * W];
-      if (target === Tile.Boulder || target === Tile.Bomb) {
+      if (pushable(target)) {
         const bx = nx + dx;
         const by = ny + dy;
         if (bx < 0 || bx >= W || by < 0 || by >= H || this.grid[bx + by * W] !== Tile.Empty) continue;
         this.createMover(object(target), nx * CELL, ny * CELL, bx * CELL, by * CELL, dir);
-      } else if (target !== Tile.Empty && target !== Tile.Earth) {
+      } else if (target !== Tile.Empty && !diggable(target)) {
         continue;
       }
       this.createMover(blotMover(p, true), blot.x * CELL, blot.y * CELL, nx * CELL, ny * CELL, dir);
@@ -419,19 +425,31 @@ export class Simulation {
     }
   }
 
-  private explode(cx: number, cy: number): void {
+  /**
+   * An explosion centred on a cell, which clears it if what explodes there is explodable. Something
+   * that is not, an EMP, goes off at most once a frame. Returns whether anything exploded.
+   */
+  private explode(cx: number, cy: number, destroyed = explodable(this.grid[cx + cy * W])): boolean {
+    const c = cx + cy * W;
+    if (!destroyed) {
+      if (this.empsFired.has(c)) return false;
+      this.empsFired.add(c);
+    }
     const event: Explosion = { x: cx, y: cy, start: this.clock, end: 0 };
     this.explosions.push(event);
-    this.grid[cx + cy * W] = Tile.Empty;
-    this.visual[cx + cy * W] = Tile.Empty;
+    if (destroyed) {
+      this.grid[c] = Tile.Empty;
+      this.visual[c] = Tile.Empty;
+    }
     this.clock += EXPLOSION_FRAMES;
 
+    // Explosives are left to go off in turn.
     for (const [dx, dy] of NEIGHBOURS) {
       const x = cx + dx;
       const y = cy + dy;
       if (x < 0 || x >= W || y < 0 || y >= H) continue;
-      const v = this.grid[x + y * W];
-      if (v === Tile.Metal || v === Tile.Bomb) continue;
+      const n = this.grid[x + y * W];
+      if (!explodable(n) || explosive(n)) continue;
       this.grid[x + y * W] = Tile.Empty;
       this.visual[x + y * W] = Tile.Empty;
     }
@@ -441,10 +459,7 @@ export class Simulation {
       const x = cx + dx;
       const y = cy + dy;
       if (x < 0 || x >= W || y < 0 || y >= H) continue;
-      if (this.grid[x + y * W] === Tile.Bomb) {
-        chained = true;
-        this.explode(x, y);
-      }
+      if (explosive(this.grid[x + y * W])) chained = this.explode(x, y) || chained;
     }
 
     for (let i = 2; i < MAX_MOVERS; i++) {
@@ -453,8 +468,12 @@ export class Simulation {
       const mx = Math.floor(m.x / CELL);
       const my = Math.floor(m.y / CELL);
       if (Math.abs(cx - mx) >= 2 || Math.abs(cy - my) >= 2) continue;
-      this.movers[i] = null;
-      if (m.tile === Tile.Bomb) this.explode(mx, my);
+      if (explodable(m.tile)) {
+        this.movers[i] = null;
+        if (explosive(m.tile)) this.explode(mx, my, true);
+      } else if (explosive(m.tile)) {
+        this.explode(mx, my, false);
+      }
     }
 
     if (!chained) this.clock += EXPLOSION_END_FRAMES;
@@ -468,22 +487,24 @@ export class Simulation {
       blot.state = BlotState.Dead;
       this.movers[p] = null;
     }
+    return true;
   }
 
   private createMover(what: Pick<Mover, "tile" | "player" | "walking">, fx: number, fy: number, tx: number, ty: number, dir: Dir): void {
     const slot = what.player >= 0 ? what.player : this.freeSlot();
     if (slot < 0) return;
     this.movers[slot] = { ...what, x: fx, y: fy, tx, ty, dir };
+    const occupied = occupiedBy(what.tile);
     const c = cellAt(fx, fy);
-    this.set(c, Tile.Occupied);
+    this.set(c, occupied);
     this.visual[c] = Tile.Empty;
     switch (dir) {
-      case Dir.Left: this.set(c - 1, Tile.Occupied); break;
-      case Dir.Right: this.set(c + 1, Tile.Occupied); break;
-      case Dir.Up: this.set(c - W, Tile.Occupied); break;
+      case Dir.Left: this.set(c - 1, occupied); break;
+      case Dir.Right: this.set(c + 1, occupied); break;
+      case Dir.Up: this.set(c - W, occupied); break;
       case Dir.Down:
-        this.set(c, Tile.Vacating);
-        this.set(c + W, Tile.Occupied);
+        this.set(c, vacatingBy(what.tile));
+        this.set(c + W, occupied);
         break;
     }
   }
