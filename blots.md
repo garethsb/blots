@@ -88,7 +88,9 @@ An explosion destroys everything explodable in the 3 × 3 cells around the bomb,
 
 An EMP goes off at most once a frame, so two EMPs side by side set each other off once, not forever.
 
-While explosions are shown, the whole game freezes, timer included, for 4 frames for each bomb, plus 2 at the end of a chain, so a chain of bombs makes a dramatic pause. Each explosion is shown small for 2 frames and then large.
+A chain goes off one explosion at a time. Each explosion sets off the explosives lying around it in turn, column by column from the top left, and follows each to the end of its own chain before the next; then it sets off anything explosive moving through it.
+
+While explosions are shown, the whole game freezes, timer included: 4 frames for each explosion, plus 2 for each one that sets off nothing lying around it, such as the last in a chain, so a chain of bombs makes a dramatic pause. Each explosion is shown small for 2 frames and then large, until the whole chain has finished. What it destroys stays on screen until it has been shown for 4 frames, and a bomb waiting its turn in a chain stays until its own explosion starts, so the chain can be seen spreading.
 
 ## 9. Getting out, and the end of a level
 
