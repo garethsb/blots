@@ -61,6 +61,14 @@ export interface Explosion {
   end: number;
 }
 
+/**
+ * Something a chain of explosions removes from the board, drawn as a moving object would be until
+ * `until` frames into the freeze, when the chain reaches it: a cell's element, a blot or an object.
+ */
+export interface Remains extends Mover {
+  until: number;
+}
+
 /** The state of a game at the start of a frame, from `Simulation.save`. */
 export interface SimState {
   grid: Uint8Array;
@@ -72,6 +80,7 @@ export interface SimState {
   freeze: number;
   freezeElapsed: number;
   explosions: Explosion[];
+  remains: Remains[];
   secondCounter: number;
   clock: number;
 }
@@ -108,11 +117,15 @@ export class Simulation {
   freeze = 0;
   freezeElapsed = 0;
   explosions: Explosion[] = [];
+  /** What the current freeze's explosions have removed but not yet reached, as the original game draws them one at a time. */
+  remains: Remains[] = [];
 
   private secondCounter = 1;
   private clock = 0;
   /** The cells of EMPs set off this frame, since each goes off at most once in a chain of explosions. */
   private readonly empsFired = new Set<number>();
+  /** The blots and objects this frame's explosions have reached, each noted in `remains` once. */
+  private readonly caught = new Set<Blot | Mover>();
 
   /** With `blots: false`, the blots' start cells are left as they are and neither blot plays. */
   constructor(level: LevelStart, options: { blots?: boolean } = {}) {
@@ -173,6 +186,7 @@ export class Simulation {
       freeze: this.freeze,
       freezeElapsed: this.freezeElapsed,
       explosions: this.explosions.map((e) => ({ ...e })),
+      remains: this.remains.map((r) => ({ ...r })),
       secondCounter: this.secondCounter,
       clock: this.clock,
     };
@@ -188,6 +202,7 @@ export class Simulation {
     this.freeze = s.freeze;
     this.freezeElapsed = s.freezeElapsed;
     this.explosions = s.explosions.map((e) => ({ ...e }));
+    this.remains = s.remains.map((r) => ({ ...r }));
     this.secondCounter = s.secondCounter;
     this.clock = s.clock;
   }
@@ -204,7 +219,9 @@ export class Simulation {
     }
     this.clock = 0;
     this.explosions = [];
+    this.remains = [];
     this.empsFired.clear();
+    this.caught.clear();
 
     this.updateMovers();
     this.applyGravity();
@@ -435,12 +452,11 @@ export class Simulation {
       if (this.empsFired.has(c)) return false;
       this.empsFired.add(c);
     }
-    const event: Explosion = { x: cx, y: cy, start: this.clock, end: 0 };
+    const start = this.clock;
+    const event: Explosion = { x: cx, y: cy, start, end: 0 };
     this.explosions.push(event);
-    if (destroyed) {
-      this.grid[c] = Tile.Empty;
-      this.visual[c] = Tile.Empty;
-    }
+    this.catch(cx, cy, start);
+    if (destroyed) this.clear(c, start);
     this.clock += EXPLOSION_FRAMES;
 
     // Explosives are left to go off in turn.
@@ -450,8 +466,7 @@ export class Simulation {
       if (x < 0 || x >= W || y < 0 || y >= H) continue;
       const n = this.grid[x + y * W];
       if (!explodable(n) || explosive(n)) continue;
-      this.grid[x + y * W] = Tile.Empty;
-      this.visual[x + y * W] = Tile.Empty;
+      this.clear(x + y * W, this.clock);
     }
 
     let chained = false;
@@ -488,6 +503,43 @@ export class Simulation {
       this.movers[p] = null;
     }
     return true;
+  }
+
+  /** Empties a cell, still showing what was there until `until` frames into the freeze. */
+  private clear(c: number, until: number): void {
+    const tile = this.visual[c];
+    if (tile !== Tile.Empty) {
+      const x = (c % W) * CELL;
+      const y = Math.floor(c / W) * CELL;
+      this.remains.push({ tile, player: -1, walking: false, x, y, tx: x, ty: y, dir: Dir.Left, until });
+    }
+    this.grid[c] = Tile.Empty;
+    this.visual[c] = Tile.Empty;
+  }
+
+  /**
+   * Notes the blots and explodable objects in reach of an explosion starting at `start`, which
+   * will be gone when the chain finishes, to show them until the blast has shown for a while, or
+   * until it starts for one at its centre.
+   */
+  private catch(cx: number, cy: number, start: number): void {
+    const until = (x: number, y: number) => (x === cx && y === cy ? start : start + EXPLOSION_FRAMES);
+    this.blots.forEach((blot, p) => {
+      if (blot.state !== BlotState.Playing || blot.x < 0 || this.caught.has(blot)) return;
+      if (Math.abs(blot.x - cx) >= 2 || Math.abs(blot.y - cy) >= 2) return;
+      this.caught.add(blot);
+      const m = this.movers[p] ?? { tile: Tile.Occupied, player: p, walking: false, x: blot.x * CELL, y: blot.y * CELL, tx: blot.x * CELL, ty: blot.y * CELL, dir: Dir.Down };
+      this.remains.push({ ...m, until: until(blot.x, blot.y) });
+    });
+    for (let i = 2; i < MAX_MOVERS; i++) {
+      const m = this.movers[i];
+      if (!m || !explodable(m.tile) || this.caught.has(m)) continue;
+      const mx = Math.floor(m.x / CELL);
+      const my = Math.floor(m.y / CELL);
+      if (Math.abs(cx - mx) >= 2 || Math.abs(cy - my) >= 2) continue;
+      this.caught.add(m);
+      this.remains.push({ ...m, until: until(mx, my) });
+    }
   }
 
   private createMover(what: Pick<Mover, "tile" | "player" | "walking">, fx: number, fy: number, tx: number, ty: number, dir: Dir): void {

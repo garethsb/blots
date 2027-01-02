@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANIMATION_CYCLE,
   BlotState,
+  CELL,
   EXPLOSION_END_FRAMES as T,
   EXPLOSION_FRAMES as E,
   FRAMES_PER_MOVE as F,
@@ -319,6 +320,22 @@ describe("the extra elements", () => {
     run(sim, 20, press("left"));
     expect(at(sim, 2, 2)).toBe(Tile.SteelBall);
     expect(sim.blots[0]).toMatchObject({ x: 3, y: 2, state: BlotState.Playing });
+  });
+
+  it("shows what a chain removes until the chain reaches it, as the original draws it", () => {
+    const sim = level([":::::", ":B**:", "::::R"]);
+    run(sim, 1, { ...NO_INPUT, suicide: true });
+    expect(sim.explosions.map(({ start }) => start)).toEqual([0, E, 2 * E]);
+    const until = (x: number, y: number) => sim.remains.filter((r) => r.player < 0 && r.x === x * CELL && r.y === y * CELL).map((r) => r.until);
+    expect(until(2, 1)).toEqual([E]);
+    expect(until(3, 1)).toEqual([2 * E]);
+    expect(until(1, 0)).toEqual([E]);
+    expect(until(4, 0)).toEqual([3 * E]);
+    expect(sim.remains.filter((r) => r.player >= 0).map(({ player, until }) => [player, until])).toEqual([
+      [0, 0],
+      [1, 3 * E],
+    ]);
+    expect(sim.blots.map((b) => b.state)).toEqual([BlotState.Dead, BlotState.Dead]);
   });
 
   it("sets off each EMP once in a chain, and leaves it there", () => {

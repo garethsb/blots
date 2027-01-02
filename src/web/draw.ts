@@ -1,4 +1,4 @@
-import { BlotState, CELL, Dir, EXPLOSION_SMALL_FRAMES, H, Simulation, Tile, tileChar, W } from "../engine";
+import { BlotState, CELL, Dir, EXPLOSION_SMALL_FRAMES, H, type Mover, Simulation, Tile, tileChar, W } from "../engine";
 import type { Framebuffer } from "./framebuffer";
 import { BLACK, type Image, isTransparent, newImage } from "./image";
 import { ESCAPE_ROW, Extra, EXTRA_ROW, FONT_COLUMNS, GLYPH_H, GLYPH_W, GLYPHS, Pose, SPRITE, spriteAt, Thing, THINGS_ROW } from "./sheet";
@@ -162,8 +162,9 @@ export function drawLevelTile(fb: Framebuffer, theme: Theme, tile: number, x: nu
 }
 
 /**
- * Draws the board, in layers: the background, cells and escaping blots, then moving objects, each
- * clearing its square back to the background as it goes, then standing blots, then any explosions.
+ * Draws the board, in layers: the background, cells and escaping blots, then what a chain of
+ * explosions has not yet reached and moving objects, each clearing its square back to the
+ * background as it goes, then standing blots, then any explosions.
  */
 export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows = H): void {
   const picture = sim.picture;
@@ -181,9 +182,9 @@ export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows =
     }
   }
 
-  for (let i = sim.movers.length - 1; i >= 0; i--) {
-    const m = sim.movers[i];
-    if (!m) continue;
+  const t = sim.freezeElapsed;
+  const remains = sim.freeze > 0 ? sim.remains.filter((r) => t < r.until) : [];
+  for (const m of [...remains, ...sim.movers.filter(Boolean).reverse()] as Mover[]) {
     const x = (m.x * SPRITE) / CELL;
     const y = (m.y * SPRITE) / CELL;
     drawBackground(fb, theme, x, y, SPRITE, SPRITE);
@@ -197,7 +198,6 @@ export function drawBoard(fb: Framebuffer, theme: Theme, sim: Simulation, rows =
   });
 
   if (sim.freeze > 0) {
-    const t = sim.freezeElapsed;
     for (const e of sim.explosions) {
       if (t < e.start || t >= e.end) continue;
       drawOver(fb, theme, THINGS_ROW, t < e.start + EXPLOSION_SMALL_FRAMES ? Thing.ExplosionSmall : Thing.ExplosionLarge, e.x * SPRITE, e.y * SPRITE);
